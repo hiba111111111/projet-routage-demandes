@@ -1,0 +1,59 @@
+==============================================================
+Baseline TF-IDF + modèles linéaires - routage des demandes EMSI
+==============================================================
+Meilleur modèle (choisi sur validation) : LinearSVC
+Hyperparamètre retenu : C = 10.0
+Score de validation croisée (F1-macro, 5 plis) : 0.881
+
+Accuracy validation : 0.893
+F1-macro validation : 0.828
+
+--- Rapport de classification : validation ---
+               precision    recall  f1-score   support
+
+administratif      0.815     1.000     0.898        22
+  pedagogique      1.000     0.947     0.973        19
+    technique      0.889     0.941     0.914        17
+    financier      0.900     0.818     0.857        11
+        autre      1.000     0.333     0.500         6
+
+     accuracy                          0.893        75
+    macro avg      0.921     0.808     0.828        75
+ weighted avg      0.906     0.893     0.883        75
+
+--- Rapport de classification : test ---
+[LogisticRegression]
+Accuracy        : 0.880
+Precision macro : 0.898
+Recall macro    : 0.784
+F1-macro        : 0.780
+
+               precision    recall  f1-score   support
+
+administratif      0.833     0.909     0.870        22
+  pedagogique      0.952     1.000     0.976        20
+    technique      0.938     0.938     0.938        16
+    financier      0.769     0.909     0.833        11
+        autre      1.000     0.167     0.286         6
+
+     accuracy                          0.880        75
+    macro avg      0.898     0.784     0.780        75
+ weighted avg      0.891     0.880     0.860        75
+
+[LinearSVC]
+Accuracy        : 0.893
+Precision macro : 0.909
+Recall macro    : 0.794
+F1-macro        : 0.791
+
+               precision    recall  f1-score   support
+
+administratif      0.875     0.955     0.913        22
+  pedagogique      0.952     1.000     0.976        20
+    technique      0.882     0.938     0.909        16
+    financier      0.833     0.909     0.870        11
+        autre      1.000     0.167     0.286         6
+
+     accuracy                          0.893        75
+    macro avg      0.909     0.794     0.791        75
+ weighted avg      0.901     0.893     0.872        75
