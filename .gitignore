@@ -1,0 +1,27 @@
+# Environnements virtuels
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Données (on ne versionne que les .gitkeep)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Modèles (on ne versionne que les .gitkeep)
+models/*
+!models/.gitkeep
+
+# Secrets
+.env
+
+# macOS
+.DS_Store
