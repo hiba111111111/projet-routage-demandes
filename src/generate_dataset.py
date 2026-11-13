@@ -572,7 +572,7 @@ SHORT_INTENTS: dict[str, list[dict]] = {
             "neutre",
         ),
         intent(
-            ["releve de notes S{SEMESTRE} svp", "releve notes S{SEMESTRE} ?"],
+            ["releve de notes {SEMESTRE} svp", "releve notes {SEMESTRE} ?"],
             "faible",
             "neutre",
         ),
@@ -583,7 +583,7 @@ SHORT_INTENTS: dict[str, list[dict]] = {
             "moyenne",
             "neutre",
         ),
-        intent(["edt S{SEMESTRE} svp", "emploi du temps S{SEMESTRE} ?"], "faible", "neutre"),
+        intent(["edt {SEMESTRE} svp", "emploi du temps {SEMESTRE} ?"], "faible", "neutre"),
         intent(
             ["note {MODULE} introuvable", "ma note {MODULE} n'apparait pas"],
             "moyenne",
@@ -604,7 +604,7 @@ SHORT_INTENTS: dict[str, list[dict]] = {
     "financier": [
         intent(["solde frais svp", "combien je dois encore ?"], "faible", "neutre"),
         intent(["recu paiement introuvable", "recu frais pas recu"], "moyenne", "neutre"),
-        intent(["echeancier S{SEMESTRE} ?", "paiement en 3 fois possible ?"], "moyenne", "neutre"),
+        intent(["echeancier {SEMESTRE} ?", "paiement en 3 fois possible ?"], "moyenne", "neutre"),
         intent(["bourse quand ?", "versement bourse quand ?"], "faible", "neutre"),
     ],
     "autre": [
@@ -648,8 +648,8 @@ MIXED_INTENTS: dict[str, list[dict]] = {
         ),
         intent(
             [
-                "3afak bghit relevé de notes S{SEMESTRE} bach nkemmel dossier",
-                "salam, wach khrej relevé de notes dyal S{SEMESTRE}?",
+                "3afak bghit relevé de notes {SEMESTRE} bach nkemmel dossier",
+                "salam, wach khrej relevé de notes dyal {SEMESTRE}?",
             ],
             "faible",
             "neutre",
@@ -676,8 +676,8 @@ MIXED_INTENTS: dict[str, list[dict]] = {
         intent(
             [
                 "salam, wach khrej emploi du temps? bghit n3ref groupe dyal {MODULE}",
-                "3afak wach khrej emploi du temps S{SEMESTRE}",
-                "bsr, edt dyal S{SEMESTRE} mazal ma khrejch?",
+                "3afak wach khrej emploi du temps {SEMESTRE}",
+                "bsr, edt dyal {SEMESTRE} mazal ma khrejch?",
             ],
             "faible",
             "neutre",
@@ -802,7 +802,7 @@ MIXED_INTENTS: dict[str, list[dict]] = {
         intent(
             [
                 "salam, wach bourse dyal had l3am mazala ma t3tiyatch?",
-                "3afak, bourse dyal S{SEMESTRE} emta katkhrej?",
+                "3afak, bourse dyal {SEMESTRE} emta katkhrej?",
             ],
             "faible",
             "neutre",
