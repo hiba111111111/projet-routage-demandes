@@ -1,0 +1,293 @@
+{
+  "approche": "LLM en prompting (zero-shot / few-shot)",
+  "seed": 42,
+  "backend": {
+    "selection": "auto",
+    "type": "simulation",
+    "est_simulation": true,
+    "description": "répondeur local à base de règles lexicales, déterministe, avec imperfections de format injectées volontairement",
+    "latence_simulee_s": 0.25,
+    "avertissement": "Aucune clé d'API n'était configurée : les métriques ci-dessous mesurent un SIMULATEUR de LLM, pas un modèle de langage réel. Pour des chiffres réels, relancer avec --backend api et une clé LLM_API_KEY."
+  },
+  "jeu": {
+    "fichier": "data/processed/test.csv",
+    "n_messages": 75,
+    "limite_demandee": null
+  },
+  "validation": {
+    "schema": "PredictionLLM (pydantic.BaseModel)",
+    "champs": [
+      "categorie",
+      "urgence",
+      "sentiment",
+      "confiance"
+    ],
+    "valeurs_autorisees": {
+      "categorie": [
+        "administratif",
+        "pedagogique",
+        "technique",
+        "financier",
+        "autre"
+      ],
+      "urgence": [
+        "faible",
+        "moyenne",
+        "elevee"
+      ],
+      "sentiment": [
+        "positif",
+        "neutre",
+        "negatif"
+      ]
+    },
+    "max_tentatives": 2,
+    "normalisation": "extraction du premier objet JSON (balises Markdown et texte parasite tolérés), libellés sans accent et en minuscules, synonymes limités, confiance acceptée en pourcentage"
+  },
+  "resultats": {
+    "zero_shot": {
+      "prompt": "zero_shot",
+      "description": "consignes seules, sans exemple",
+      "tokens_prompt": 551,
+      "n_messages": 75,
+      "n_valides": 75,
+      "fiabilite_json": {
+        "taux_validation": 1.0,
+        "messages_non_classes": 0,
+        "tentatives_moyennes": 1.067,
+        "taux_reussite_premier_essai": 0.9333,
+        "erreurs": [
+          "tentative 1 : aucun objet JSON exploitable dans la réponse",
+          "tentative 1 : schéma invalide (urgence : Value error, 'critique' n'appartient pas aux valeurs autorisées ['faible', 'moyenne', 'elevee'])",
+          "tentative 1 : schéma invalide (urgence : Value error, 'critique' n'appartient pas aux valeurs autorisées ['faible', 'moyenne', 'elevee'])",
+          "tentative 1 : schéma invalide (urgence : Value error, 'critique' n'appartient pas aux valeurs autorisées ['faible', 'moyenne', 'elevee'])",
+          "tentative 1 : aucun objet JSON exploitable dans la réponse"
+        ]
+      },
+      "categorie": {
+        "n": 75,
+        "accuracy": 0.7733333333333333,
+        "precision_macro": 0.8109090909090909,
+        "recall_macro": 0.7945454545454546,
+        "f1_macro": 0.7509995886466474,
+        "f1_weighted": 0.799812971342383,
+        "report": "               precision    recall  f1-score   support\n\nadministratif      0.955     0.955     0.955        22\n  pedagogique      1.000     0.700     0.824        20\n    technique      0.800     0.500     0.615        16\n    financier      1.000     0.818     0.900        11\n        autre      0.300     1.000     0.462         6\n\n     accuracy                          0.773        75\n    macro avg      0.811     0.795     0.751        75\n weighted avg      0.888     0.773     0.800        75\n"
+      },
+      "urgence": {
+        "n": 75,
+        "accuracy": 0.5466666666666666,
+        "precision_macro": 0.5654388714733543,
+        "recall_macro": 0.5456989247311829,
+        "f1_macro": 0.5386926839757028,
+        "f1_weighted": 0.5645601247110682
+      },
+      "sentiment": {
+        "n": 75,
+        "accuracy": 0.7866666666666666,
+        "precision_macro": 0.81002331002331,
+        "recall_macro": 0.6757703081232492,
+        "f1_macro": 0.711301044634378,
+        "f1_weighted": 0.7933143399810066
+      },
+      "latence_s": {
+        "moyenne": 0.319,
+        "mediane": 0.3116,
+        "p95": 0.4899,
+        "min": 0.1616,
+        "max": 0.8557,
+        "totale": 23.93
+      },
+      "tokens": {
+        "entree_moyen": 613.6,
+        "sortie_moyen": 25.6,
+        "source": "estimation (~4 caractères par token)"
+      },
+      "couts_pour_1000_messages": {
+        "gpt-4o-mini": {
+          "entree_usd": 0.092,
+          "sortie_usd": 0.0154,
+          "total_usd": 0.1074,
+          "note": "API OpenAI, tarif public indicatif (USD / million de tokens)"
+        },
+        "mistral-small": {
+          "entree_usd": 0.1227,
+          "sortie_usd": 0.0154,
+          "total_usd": 0.1381,
+          "note": "API Mistral, tarif public indicatif (USD / million de tokens)"
+        },
+        "gpt-4o": {
+          "entree_usd": 1.5339,
+          "sortie_usd": 0.256,
+          "total_usd": 1.7899,
+          "note": "API OpenAI, tarif public indicatif (USD / million de tokens)"
+        },
+        "modèle local (électricité)": {
+          "total_usd": 0.000325,
+          "hypothese": "0.12 s par message à 65 W, 0.15 USD/kWh ; matériel déjà amorti, hors temps ingénieur"
+        }
+      },
+      "exemples": [
+        {
+          "message": "salam, chhal baqi 3lia f frais de scolarité? 3ndi dedaline lyoum 3afak",
+          "attendu": "financier",
+          "obtenu": "financier",
+          "confiance": 0.95,
+          "tentatives": 1
+        },
+        {
+          "message": "salam, wach khrej releve de notes dyal s4? hacdhi ma mzyan, 3afak",
+          "attendu": "administratif",
+          "obtenu": "administratif",
+          "confiance": 0.95,
+          "tentatives": 1
+        },
+        {
+          "message": "Bonjour, convention pfe a sginer svp Franchement, ce n'est pas normal de laisser les etudiants sans reponse.",
+          "attendu": "administratif",
+          "obtenu": "administratif",
+          "confiance": 0.95,
+          "tentatives": 1
+        },
+        {
+          "message": "Bonjour Madame, Monsieur, serait-il possible de changer de groupe de TD pour Systemes d'exploitation? Je suis vraiment d",
+          "attendu": "pedagogique",
+          "obtenu": "pedagogique",
+          "confiance": 0.95,
+          "tentatives": 1
+        },
+        {
+          "message": "3afak bghit releve de notes s2 bach nkemmel dossier chokran bzaf 3la l'aide 3afak",
+          "attendu": "administratif",
+          "obtenu": "administratif",
+          "confiance": 0.95,
+          "tentatives": 1
+        }
+      ]
+    },
+    "few_shot": {
+      "prompt": "few_shot",
+      "description": "consignes + 15 exemples annotés (3 par catégorie)",
+      "tokens_prompt": 1357,
+      "n_messages": 75,
+      "n_valides": 75,
+      "fiabilite_json": {
+        "taux_validation": 1.0,
+        "messages_non_classes": 0,
+        "tentatives_moyennes": 1.067,
+        "taux_reussite_premier_essai": 0.9333,
+        "erreurs": [
+          "tentative 1 : aucun objet JSON exploitable dans la réponse",
+          "tentative 1 : schéma invalide (urgence : Value error, 'critique' n'appartient pas aux valeurs autorisées ['faible', 'moyenne', 'elevee'])",
+          "tentative 1 : schéma invalide (urgence : Value error, 'critique' n'appartient pas aux valeurs autorisées ['faible', 'moyenne', 'elevee'])",
+          "tentative 1 : schéma invalide (urgence : Value error, 'critique' n'appartient pas aux valeurs autorisées ['faible', 'moyenne', 'elevee'])",
+          "tentative 1 : aucun objet JSON exploitable dans la réponse"
+        ]
+      },
+      "categorie": {
+        "n": 75,
+        "accuracy": 0.7733333333333333,
+        "precision_macro": 0.8109090909090909,
+        "recall_macro": 0.7945454545454546,
+        "f1_macro": 0.7509995886466474,
+        "f1_weighted": 0.799812971342383,
+        "report": "               precision    recall  f1-score   support\n\nadministratif      0.955     0.955     0.955        22\n  pedagogique      1.000     0.700     0.824        20\n    technique      0.800     0.500     0.615        16\n    financier      1.000     0.818     0.900        11\n        autre      0.300     1.000     0.462         6\n\n     accuracy                          0.773        75\n    macro avg      0.811     0.795     0.751        75\n weighted avg      0.888     0.773     0.800        75\n"
+      },
+      "urgence": {
+        "n": 75,
+        "accuracy": 0.5466666666666666,
+        "precision_macro": 0.5654388714733543,
+        "recall_macro": 0.5456989247311829,
+        "f1_macro": 0.5386926839757028,
+        "f1_weighted": 0.5645601247110682
+      },
+      "sentiment": {
+        "n": 75,
+        "accuracy": 0.7866666666666666,
+        "precision_macro": 0.81002331002331,
+        "recall_macro": 0.6757703081232492,
+        "f1_macro": 0.711301044634378,
+        "f1_weighted": 0.7933143399810066
+      },
+      "latence_s": {
+        "moyenne": 0.3193,
+        "mediane": 0.312,
+        "p95": 0.4896,
+        "min": 0.163,
+        "max": 0.8564,
+        "totale": 23.95
+      },
+      "tokens": {
+        "entree_moyen": 1473.1,
+        "sortie_moyen": 25.6,
+        "source": "estimation (~4 caractères par token)"
+      },
+      "couts_pour_1000_messages": {
+        "gpt-4o-mini": {
+          "entree_usd": 0.221,
+          "sortie_usd": 0.0154,
+          "total_usd": 0.2363,
+          "note": "API OpenAI, tarif public indicatif (USD / million de tokens)"
+        },
+        "mistral-small": {
+          "entree_usd": 0.2946,
+          "sortie_usd": 0.0154,
+          "total_usd": 0.31,
+          "note": "API Mistral, tarif public indicatif (USD / million de tokens)"
+        },
+        "gpt-4o": {
+          "entree_usd": 3.6827,
+          "sortie_usd": 0.256,
+          "total_usd": 3.9387,
+          "note": "API OpenAI, tarif public indicatif (USD / million de tokens)"
+        },
+        "modèle local (électricité)": {
+          "total_usd": 0.000325,
+          "hypothese": "0.12 s par message à 65 W, 0.15 USD/kWh ; matériel déjà amorti, hors temps ingénieur"
+        }
+      },
+      "exemples": [
+        {
+          "message": "salam, chhal baqi 3lia f frais de scolarité? 3ndi dedaline lyoum 3afak",
+          "attendu": "financier",
+          "obtenu": "financier",
+          "confiance": 0.95,
+          "tentatives": 1
+        },
+        {
+          "message": "salam, wach khrej releve de notes dyal s4? hacdhi ma mzyan, 3afak",
+          "attendu": "administratif",
+          "obtenu": "administratif",
+          "confiance": 0.95,
+          "tentatives": 1
+        },
+        {
+          "message": "Bonjour, convention pfe a sginer svp Franchement, ce n'est pas normal de laisser les etudiants sans reponse.",
+          "attendu": "administratif",
+          "obtenu": "administratif",
+          "confiance": 0.95,
+          "tentatives": 1
+        },
+        {
+          "message": "Bonjour Madame, Monsieur, serait-il possible de changer de groupe de TD pour Systemes d'exploitation? Je suis vraiment d",
+          "attendu": "pedagogique",
+          "obtenu": "pedagogique",
+          "confiance": 0.95,
+          "tentatives": 1
+        },
+        {
+          "message": "3afak bghit releve de notes s2 bach nkemmel dossier chokran bzaf 3la l'aide 3afak",
+          "attendu": "administratif",
+          "obtenu": "administratif",
+          "confiance": 0.95,
+          "tentatives": 1
+        }
+      ]
+    }
+  },
+  "comparaison_f1_macro_categorie": {
+    "baseline_f1_macro": 0.7906047293109859,
+    "camembert_f1_macro": 0.8762813063514325,
+    "llm_zero_shot_f1_macro": 0.7509995886466474,
+    "llm_few_shot_f1_macro": 0.7509995886466474
+  }
+}
