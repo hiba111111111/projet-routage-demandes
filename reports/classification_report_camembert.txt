@@ -1,0 +1,34 @@
+==============================================================
+Fine-tuning camembert-base - routage des demandes EMSI
+==============================================================
+Modèle de base : camembert-base
+Périphérique : cpu
+Configuration : max 8 époques (patience 2), batch=16, lr=5e-05, max_length=128
+Meilleure époque : 4/8 (F1-macro val = 0.940)
+Durée d'entraînement : 1181.4 s
+
+--- Suivi de validation ---
+époque 1 : loss=1.5846 F1-macro=0.0907 (151.2 s)
+époque 2 : loss=1.3514 F1-macro=0.7299 (428.1 s)
+époque 3 : loss=0.9225 F1-macro=0.8209 (143.6 s)
+époque 4 : loss=0.585 F1-macro=0.9395 (153.6 s)
+époque 5 : loss=0.3693 F1-macro=0.9298 (153.9 s)
+époque 6 : loss=0.2626 F1-macro=0.9292 (150.5 s)
+
+--- Métriques de test ---
+Accuracy        : 0.920
+Precision macro : 0.906
+Recall macro    : 0.859
+F1-macro        : 0.876
+
+               precision    recall  f1-score   support
+
+administratif      0.917     1.000     0.957        22
+  pedagogique      0.864     0.950     0.905        20
+    technique      1.000     0.938     0.968        16
+    financier      1.000     0.909     0.952        11
+        autre      0.750     0.500     0.600         6
+
+     accuracy                          0.920        75
+    macro avg      0.906     0.859     0.876        75
+ weighted avg      0.919     0.920     0.916        75

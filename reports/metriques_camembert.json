@@ -1,0 +1,67 @@
+{
+  "model": "camembert-base",
+  "seed": 42,
+  "device": "cpu",
+  "config": {
+    "epochs": 8,
+    "batch_size": 16,
+    "learning_rate": 5e-05,
+    "weight_decay": 0.01,
+    "max_length": 128
+  },
+  "best_epoch": 4,
+  "training_seconds": 1181.4,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.5846,
+      "val_f1_macro": 0.0907,
+      "seconds": 151.2
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.3514,
+      "val_f1_macro": 0.7299,
+      "seconds": 428.1
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.9225,
+      "val_f1_macro": 0.8209,
+      "seconds": 143.6
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.585,
+      "val_f1_macro": 0.9395,
+      "seconds": 153.6
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.3693,
+      "val_f1_macro": 0.9298,
+      "seconds": 153.9
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.2626,
+      "val_f1_macro": 0.9292,
+      "seconds": 150.5
+    }
+  ],
+  "validation": {
+    "accuracy": 0.96,
+    "precision_macro": 0.9715686274509803,
+    "recall_macro": 0.9215686274509803,
+    "f1_macro": 0.939539641943734,
+    "f1_weighted": 0.957913043478261
+  },
+  "test": {
+    "accuracy": 0.92,
+    "precision_macro": 0.906060606060606,
+    "recall_macro": 0.8593181818181819,
+    "f1_macro": 0.8762813063514325,
+    "f1_weighted": 0.9159837040005342
+  },
+  "baseline_f1_macro_test": 0.7906047293109859
+}
