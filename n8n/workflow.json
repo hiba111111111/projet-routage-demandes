@@ -1,0 +1,820 @@
+{
+  "name": "Routage des demandes etudiantes EMSI",
+  "id": "routage-demandes-emsi",
+  "versionId": "3f6c1d2a-8b4e-4a71-9c55-1e7d2f0a6b93",
+  "active": false,
+  "nodes": [
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000001",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-1200, -220],
+      "parameters": {
+        "content": "## Routage des demandes etudiantes EMSI\n\nWebhook -> API FastAPI `/classify` -> controle de la reponse -> seuil de confiance (0,70) -> aiguillage par categorie -> notification du service + historique.\n\nConfiance < 0,70, reponse invalide ou API injoignable : file de validation humaine.\n\nPrerequis : API lancee sur http://localhost:8000 et identifiants SMTP / Google Sheets configures.",
+        "height": 260,
+        "width": 420,
+        "color": 4
+      }
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000002",
+      "name": "Reception de la demande",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-1180, 300],
+      "webhookId": "5c2d9f60-7a1b-4c33-8de2-4b0f1a9c7d21",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "routage-em",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "notes": "Point d'entree : formulaire etudiant, e-mail parse par un premier workflow, ou test manuel via curl."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000003",
+      "name": "Normaliser la demande",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-960, 300],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b2e1a7c8-0001-4c65-9f01-000000000001",
+              "name": "texte",
+              "value": "={{ ($json.body.message || $json.body.texte || $json.body.text || '').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "b2e1a7c8-0001-4c65-9f01-000000000002",
+              "name": "expediteur",
+              "value": "={{ $json.body.email || $json.body.expediteur || 'anonyme' }}",
+              "type": "string"
+            },
+            {
+              "id": "b2e1a7c8-0001-4c65-9f01-000000000003",
+              "name": "canal",
+              "value": "={{ $json.body.canal || 'webhook' }}",
+              "type": "string"
+            },
+            {
+              "id": "b2e1a7c8-0001-4c65-9f01-000000000004",
+              "name": "recu_le",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notes": "Isole le message et l'expediteur quel que soit le format d'entree (formulaire, e-mail, test)."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000004",
+      "name": "Classification via l'API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-740, 300],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/classify",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ texte: $json.texte }) }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "notes": "Appelle POST /classify. Sortie 0 = reponse HTTP, sortie 1 (erreur) = file de validation humaine."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000005",
+      "name": "Reponse exploitable ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-520, 300],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3d4e5f6-0001-4a11-8b01-000000000001",
+              "leftValue": "={{ $json.categorie }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c3d4e5f6-0001-4a11-8b01-000000000002",
+              "leftValue": "={{ $json.confiance }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c3d4e5f6-0001-4a11-8b01-000000000003",
+              "leftValue": "={{ $json.categorie }}",
+              "rightValue": "administratif,pedagogique,technique,financier,autre",
+              "operator": {
+                "type": "string",
+                "operation": "oneOf",
+                "singleValue": false
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "Verifie le contrat de l'API : categorie presente et connue, confiance numerique. Sinon -> validation humaine."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000006",
+      "name": "Preparer les donnees de routage",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-300, 300],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d4e5f6a7-0001-4b22-9c01-000000000001",
+              "name": "reference",
+              "value": "={{ 'DEM-' + $now.toFormat('yyyyMMdd-HHmmss') }}",
+              "type": "string"
+            },
+            {
+              "id": "d4e5f6a7-0001-4b22-9c01-000000000002",
+              "name": "categorie",
+              "value": "={{ $json.categorie }}",
+              "type": "string"
+            },
+            {
+              "id": "d4e5f6a7-0001-4b22-9c01-000000000003",
+              "name": "confiance",
+              "value": "={{ Number($json.confiance) }}",
+              "type": "number"
+            },
+            {
+              "id": "d4e5f6a7-0001-4b22-9c01-000000000004",
+              "name": "urgence",
+              "value": "={{ $json.urgence || 'faible' }}",
+              "type": "string"
+            },
+            {
+              "id": "d4e5f6a7-0001-4b22-9c01-000000000005",
+              "name": "sentiment",
+              "value": "={{ $json.sentiment || 'neutre' }}",
+              "type": "string"
+            },
+            {
+              "id": "d4e5f6a7-0001-4b22-9c01-000000000006",
+              "name": "modele_utilise",
+              "value": "={{ $json.modele_utilise || 'inconnu' }}",
+              "type": "string"
+            },
+            {
+              "id": "d4e5f6a7-0001-4b22-9c01-000000000007",
+              "name": "priorite",
+              "value": "={{ $json.urgence === 'elevee' ? 'P1' : ($json.urgence === 'moyenne' ? 'P2' : 'P3') }}",
+              "type": "string"
+            },
+            {
+              "id": "d4e5f6a7-0001-4b22-9c01-000000000008",
+              "name": "decision",
+              "value": "={{ Number($json.confiance) >= 0.7 ? 'routage_automatique' : 'validation_humaine' }}",
+              "type": "string"
+            },
+            {
+              "id": "d4e5f6a7-0001-4b22-9c01-000000000009",
+              "name": "horodatage",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notes": "Ajoute reference, priorite (issue de l'urgence) et decision (issue du seuil de confiance)."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000007",
+      "name": "Confiance suffisante (0,70) ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-80, 300],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e5f6a7b8-0001-4c33-8d01-000000000001",
+              "leftValue": "={{ $json.confiance }}",
+              "rightValue": 0.7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "Seuil de 0,70 : en dessous, le message part en validation humaine au lieu d'etre route automatiquement."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000008",
+      "name": "Aiguillage par categorie",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [160, 300],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f6a7b8c9-0001-4d44-9e01-000000000001",
+                    "leftValue": "={{ $json.categorie }}",
+                    "rightValue": "administratif",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "administratif"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f6a7b8c9-0001-4d44-9e01-000000000002",
+                    "leftValue": "={{ $json.categorie }}",
+                    "rightValue": "pedagogique",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pedagogique"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f6a7b8c9-0001-4d44-9e01-000000000003",
+                    "leftValue": "={{ $json.categorie }}",
+                    "rightValue": "technique",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "technique"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f6a7b8c9-0001-4d44-9e01-000000000004",
+                    "leftValue": "={{ $json.categorie }}",
+                    "rightValue": "financier",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "financier"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f6a7b8c9-0001-4d44-9e01-000000000005",
+                    "leftValue": "={{ $json.categorie }}",
+                    "rightValue": "autre",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "autre"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "notes": "Une sortie par categorie du projet, dans l'ordre officiel des classes."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000009",
+      "name": "Notifier scolarite",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [460, -120],
+      "parameters": {
+        "fromEmail": "routage@emsi.ma",
+        "toEmail": "scolarite@emsi.ma",
+        "subject": "=[{{ $json.priorite }}] {{ $json.reference }} - demande {{ $json.categorie }}",
+        "emailFormat": "html",
+        "html": "=<p>Une demande etudiante a ete routee vers la scolarite.</p><ul><li>Reference : {{ $json.reference }}</li><li>Categorie : {{ $json.categorie }}</li><li>Confiance : {{ $json.confiance }}</li><li>Urgence : {{ $json.urgence }}</li><li>Sentiment : {{ $json.sentiment }}</li><li>Modele : {{ $json.modele_utilise }}</li></ul><p>Message : {{ $('Normaliser la demande').item.json.texte }}</p>",
+        "options": {}
+      },
+      "notes": "Notification du service administratif (attestations, inscriptions, conventions de stage)."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000010",
+      "name": "Notifier pedagogie",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [460, 80],
+      "parameters": {
+        "fromEmail": "routage@emsi.ma",
+        "toEmail": "pedagogie@emsi.ma",
+        "subject": "=[{{ $json.priorite }}] {{ $json.reference }} - demande {{ $json.categorie }}",
+        "emailFormat": "html",
+        "html": "=<p>Une demande etudiante a ete routee vers le service pedagogique.</p><ul><li>Reference : {{ $json.reference }}</li><li>Categorie : {{ $json.categorie }}</li><li>Confiance : {{ $json.confiance }}</li><li>Urgence : {{ $json.urgence }}</li><li>Sentiment : {{ $json.sentiment }}</li><li>Modele : {{ $json.modele_utilise }}</li></ul><p>Message : {{ $('Normaliser la demande').item.json.texte }}</p>",
+        "options": {}
+      },
+      "notes": "Notification du service pedagogique (notes, emplois du temps, rattrapages, absences)."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000011",
+      "name": "Notifier support informatique",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [460, 280],
+      "parameters": {
+        "fromEmail": "routage@emsi.ma",
+        "toEmail": "support@emsi.ma",
+        "subject": "=[{{ $json.priorite }}] {{ $json.reference }} - demande {{ $json.categorie }}",
+        "emailFormat": "html",
+        "html": "=<p>Une demande etudiante a ete routee vers le support informatique.</p><ul><li>Reference : {{ $json.reference }}</li><li>Categorie : {{ $json.categorie }}</li><li>Confiance : {{ $json.confiance }}</li><li>Urgence : {{ $json.urgence }}</li><li>Sentiment : {{ $json.sentiment }}</li><li>Modele : {{ $json.modele_utilise }}</li></ul><p>Message : {{ $('Normaliser la demande').item.json.texte }}</p>",
+        "options": {}
+      },
+      "notes": "Notification du support informatique (wifi, comptes, plateformes, materiel)."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000012",
+      "name": "Notifier service financier",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [460, 480],
+      "parameters": {
+        "fromEmail": "routage@emsi.ma",
+        "toEmail": "finance@emsi.ma",
+        "subject": "=[{{ $json.priorite }}] {{ $json.reference }} - demande {{ $json.categorie }}",
+        "emailFormat": "html",
+        "html": "=<p>Une demande etudiante a ete routee vers le service financier.</p><ul><li>Reference : {{ $json.reference }}</li><li>Categorie : {{ $json.categorie }}</li><li>Confiance : {{ $json.confiance }}</li><li>Urgence : {{ $json.urgence }}</li><li>Sentiment : {{ $json.sentiment }}</li><li>Modele : {{ $json.modele_utilise }}</li></ul><p>Message : {{ $('Normaliser la demande').item.json.texte }}</p>",
+        "options": {}
+      },
+      "notes": "Notification du service financier (frais de scolarite, echeanciers, paiements, bourses)."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000013",
+      "name": "Notifier accueil / orientation",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [460, 680],
+      "parameters": {
+        "fromEmail": "routage@emsi.ma",
+        "toEmail": "accueil@emsi.ma",
+        "subject": "=[{{ $json.priorite }}] {{ $json.reference }} - demande {{ $json.categorie }}",
+        "emailFormat": "html",
+        "html": "=<p>Une demande etudiante a ete routee vers l'accueil pour orientation.</p><ul><li>Reference : {{ $json.reference }}</li><li>Categorie : {{ $json.categorie }}</li><li>Confiance : {{ $json.confiance }}</li><li>Urgence : {{ $json.urgence }}</li><li>Sentiment : {{ $json.sentiment }}</li><li>Modele : {{ $json.modele_utilise }}</li></ul><p>Message : {{ $('Normaliser la demande').item.json.texte }}</p>",
+        "options": {}
+      },
+      "notes": "Classe 'autre' : message ambigu ou multi-services, a orienter manuellement."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000014",
+      "name": "Enregistrer dans l'historique",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [780, 300],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "ID_GOOGLE_SHEET_HISTORIQUE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Historique",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reference": "={{ $json.reference }}",
+            "horodatage": "={{ $json.horodatage }}",
+            "expediteur": "={{ $('Normaliser la demande').item.json.expediteur }}",
+            "texte": "={{ $('Normaliser la demande').item.json.texte }}",
+            "categorie": "={{ $json.categorie }}",
+            "confiance": "={{ $json.confiance }}",
+            "urgence": "={{ $json.urgence }}",
+            "sentiment": "={{ $json.sentiment }}",
+            "priorite": "={{ $json.priorite }}",
+            "decision": "={{ $json.decision }}",
+            "modele_utilise": "={{ $json.modele_utilise }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "notes": "Trace de toutes les demandes routees automatiquement (une ligne par demande)."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000015",
+      "name": "File de validation humaine",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [-300, 620],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "ID_GOOGLE_SHEET_HISTORIQUE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Validation humaine",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "horodatage": "={{ $now.toISO() }}",
+            "expediteur": "={{ $('Normaliser la demande').item.json.expediteur }}",
+            "texte": "={{ $('Normaliser la demande').item.json.texte }}",
+            "categorie_proposee": "={{ $json.categorie || 'inconnue' }}",
+            "confiance": "={{ $json.confiance || 0 }}",
+            "urgence": "={{ $json.urgence || 'inconnue' }}",
+            "sentiment": "={{ $json.sentiment || 'inconnu' }}",
+            "motif": "={{ $json.error ? 'api_indisponible_timeout_ou_erreur_http' : ($json.categorie ? 'confiance_insuffisante' : 'reponse_invalide') }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "notes": "Trois entrees possibles : confiance < 0,70, reponse hors contrat, erreur HTTP / timeout de l'API."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000016",
+      "name": "Repondre : routage effectue",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1040, 300],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ statut: 'route', reference: $json.reference, categorie: $json.categorie, confiance: $json.confiance, urgence: $json.urgence, priorite: $json.priorite }) }}",
+        "options": {}
+      },
+      "notes": "Retour HTTP 200 au formulaire appelant : la demande a ete routee automatiquement."
+    },
+    {
+      "id": "a1f0c3d4-1111-4b01-9a10-000000000017",
+      "name": "Repondre : validation humaine",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [-60, 620],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ statut: 'en_attente_validation', motif: $json.error ? 'api_indisponible' : 'confiance_ou_contrat_insuffisant' }) }}",
+        "options": {}
+      },
+      "notes": "Retour HTTP 200 explicite : la demande est acceptee mais mise en file, sans routage automatique."
+    }
+  ],
+  "connections": {
+    "Sticky Note": {
+      "main": []
+    },
+    "Reception de la demande": {
+      "main": [
+        [
+          {
+            "node": "Normaliser la demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser la demande": {
+      "main": [
+        [
+          {
+            "node": "Classification via l'API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classification via l'API": {
+      "main": [
+        [
+          {
+            "node": "Reponse exploitable ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "File de validation humaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reponse exploitable ?": {
+      "main": [
+        [
+          {
+            "node": "Preparer les donnees de routage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "File de validation humaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer les donnees de routage": {
+      "main": [
+        [
+          {
+            "node": "Confiance suffisante (0,70) ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confiance suffisante (0,70) ?": {
+      "main": [
+        [
+          {
+            "node": "Aiguillage par categorie",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "File de validation humaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aiguillage par categorie": {
+      "main": [
+        [
+          {
+            "node": "Notifier scolarite",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notifier pedagogie",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notifier support informatique",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notifier service financier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notifier accueil / orientation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notifier scolarite": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer dans l'historique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notifier pedagogie": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer dans l'historique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notifier support informatique": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer dans l'historique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notifier service financier": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer dans l'historique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notifier accueil / orientation": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer dans l'historique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer dans l'historique": {
+      "main": [
+        [
+          {
+            "node": "Repondre : routage effectue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File de validation humaine": {
+      "main": [
+        [
+          {
+            "node": "Repondre : validation humaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": ""
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "emsi-pfe-routage-instance",
+    "templateCredits": ""
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "emsi",
+      "id": "tag-emsi"
+    },
+    {
+      "name": "routage",
+      "id": "tag-routage"
+    }
+  ]
+}
