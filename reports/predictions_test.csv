@@ -1,0 +1,76 @@
+id,texte,categorie_reelle,urgence_reelle,sentiment_reel,baseline,camembert,llm,confiance_llm,tentatives_llm
+MSG_0193,"salam, chhal baqi 3lia f frais de scolarité? 3ndi dedaline lyoum 3afak",financier,elevee,neutre,financier,financier,financier,0.95,1
+MSG_0168,"salam, wach khrej releve de notes dyal s4? hacdhi ma mzyan, 3afak",administratif,faible,negatif,administratif,administratif,administratif,0.95,1
+MSG_0132,"Bonjour, convention pfe a sginer svp Franchement, ce n'est pas normal de laisser les etudiants sans reponse.",administratif,elevee,negatif,administratif,administratif,administratif,0.95,1
+MSG_0182,"Bonjour Madame, Monsieur, serait-il possible de changer de groupe de TD pour Systemes d'exploitation? Je suis vraiment decu par le manque de suivi.",pedagogique,moyenne,negatif,pedagogique,pedagogique,pedagogique,0.95,1
+MSG_0383,3afak bghit releve de notes s2 bach nkemmel dossier chokran bzaf 3la l'aide 3afak,administratif,faible,positif,administratif,administratif,administratif,0.95,1
+MSG_0005,"salut, convention pfe a signer svp je suis vraiment déçu par le manque de suivi.",administratif,elevee,negatif,administratif,administratif,administratif,0.95,2
+MSG_0012,"Bonsoir, les slides du dernier cours de Comptabilite n'ont pas ete publiees. Merci de traiter ma demande en priorite, la date limite est demain.",pedagogique,elevee,neutre,pedagogique,pedagogique,pedagogique,0.75,1
+MSG_0418,bsr je souhaiteris connaitre le calendrier des soutenances de pfe de genie electrique.,administratif,faible,neutre,administratif,administratif,administratif,0.75,1
+MSG_0052,"bonjour madame, monsieur, rattrapage comptabilite quand?",pedagogique,moyenne,neutre,pedagogique,pedagogique,pedagogique,0.85,1
+MSG_0174,"Slt je n'arrive pas a finaliser ma reinscription en ligne, mon dossier reste incomplet.",administratif,moyenne,neutre,administratif,administratif,administratif,0.65,1
+MSG_0278,"bonjour, je dois payer depuis l'etranger, quelles sont les coordonnees bancaires de l'ecole? 3afak jawbouni",financier,moyenne,neutre,financier,financier,financier,0.75,1
+MSG_0310,slt certfiicat de scolarite svp c'est la troisieme fois que j'ecris et personne ne reagit.,administratif,moyenne,negatif,administratif,administratif,administratif,0.65,1
+MSG_0289,"Bonjour, j'ai oublie mon mot de passe et je ne peux plus consulter mes notes.",technique,elevee,neutre,technique,technique,technique,0.85,1
+MSG_0216,"Wifi HS bloc A Franchement, ce n'est pas normal de laisser les etduiants sans reponse.",technique,moyenne,negatif,technique,technique,technique,0.85,2
+MSG_0375,"bsr, plateforme e-learning ma katftahch, 3ndi devoir lyoum wach momkin?",technique,elevee,neutre,technique,technique,technique,0.85,1
+MSG_0275,"bsr, le son de la salle a203 ne foncttionne pas pour la présentation. allah ykhellik",technique,elevee,neutre,technique,technique,autre,0.45,1
+MSG_0273,Emploi du teps S4?,pedagogique,faible,neutre,pedagogique,pedagogique,autre,0.45,1
+MSG_0152,"Slt je n'arrive pas à finaliser ma réinscription en ligne, mon dossier reste incomplet. Franchement, ce n'est pas normal de laisser les étudiants sans réponse.",administratif,moyenne,negatif,administratif,administratif,administratif,0.65,1
+MSG_0008,Bsr je voudrais recuperer mon releve de notes du semestre dernier.,administratif,moyenne,neutre,administratif,administratif,administratif,0.95,1
+MSG_0324,j'ai plusieurs demandes en même temps et je ne sais pas laquelle traiter en premier. je suis bloqué et l'échéance est vendredi. bhgit jawab daba,autre,elevee,neutre,autre,autre,autre,0.95,1
+MSG_0451,"Bonjour Madame, Monsieur, les dates des rattrapages du semestre S3 sont-elles déjà publiées?",pedagogique,moyenne,neutre,pedagogique,pedagogique,pedagogique,0.65,1
+MSG_0441,"Releve de notes S3 svp Merci de traiter ma demande en priorité, la date lmiite est demain.",administratif,elevee,neutre,administratif,administratif,administratif,0.95,1
+MSG_0395,"bsr, vpn kayt9te3 bzaf",technique,moyenne,neutre,technique,technique,technique,0.85,1
+MSG_0073,"salam, email institutionnel dyal [matricule] bloqué, 3afak aide",technique,moyenne,neutre,technique,technique,autre,0.45,1
+MSG_0146,"Passer en TD3 svp Aucune réponse depuis deux semaines, c'est inadmissible.",pedagogique,faible,negatif,pedagogique,pedagogique,autre,0.45,1
+MSG_0261,"salam, email institutionnel dyal [matricule] bloque, 3afak aide chhal men merra w ana kansowel",technique,moyenne,negatif,technique,technique,autre,0.45,1
+MSG_0118,"Bonjour, changement groupe TD possible? Merci de traiter ma demande en priorité, la date limite est demain.",pedagogique,elevee,neutre,pedagogique,pedagogique,pedagogique,0.65,1
+MSG_0148,"Bonjour Madame, Monsieur, j'ai des difficultés en Marketing et je voudrais savoir s'il existe des séances de tutorat.",pedagogique,faible,neutre,pedagogique,pedagogique,pedagogique,0.75,1
+MSG_0181,"salam, chhal baqi 3lia f frais de scolarite? hadchi ma mzyan, 3afak",financier,faible,negatif,financier,financier,financier,0.95,1
+MSG_0194,"Je souhaite passer le rattrapage de Marketing, qelle est la procedure?",pedagogique,moyenne,neutre,pedagogique,pedagogique,pedagogique,0.85,1
+MSG_0489,"slt ma note de reseaux n'apparait pas sur le portail, pouvez-vous verifier?",pedagogique,moyenne,neutre,pedagogique,pedagogique,technique,0.75,1
+MSG_0056,comment obtenir l'att de stgae apres la fin de mon PFE?,administratif,moyenne,neutre,administratif,administratif,administratif,0.75,1
+MSG_0414,"slt j'ai payé deux fois le même montant par erreur, comment obtenir le remboursement? 3afak choufou m3ana",financier,moyenne,neutre,financier,financier,financier,0.75,1
+MSG_0348,"Bonsoir, la penalite appliquee sur mon compte ne correspond pas au montant annonce.",financier,moyenne,neutre,financier,financier,financier,0.95,1
+MSG_0115,"salam, 3ndi so2al 3am, ma3reftch chkoun nsowel bghit jwaab lyoum",autre,elevee,neutre,financier,pedagogique,autre,0.45,1
+MSG_0490,slt je vous envoie ma candidature spontanée pour un poste d'enseignant vacataire. safi chokrran,autre,faible,neutre,technique,administratif,autre,0.45,1
+MSG_0385,"bsr, bghit ghir chi jawab 3la mochikl dyali, 3afak",autre,moyenne,neutre,administratif,pedagogique,autre,0.45,1
+MSG_0089,"Bsr le projecteur de la salle B12 ne s'allume pas, le cours commence dans dix minutes.",technique,elevee,neutre,technique,technique,technique,0.85,1
+MSG_0340,"Mon nom n'apparaît pas dans la liste des soutenances de PFE, pouvez-vous vérifier? Je dois rgler ça avant demain.",administratif,elevee,neutre,administratif,administratif,administratif,0.75,2
+MSG_0057,bsr passer en td1 svp allah ykhellik,pedagogique,faible,neutre,pedagogique,administratif,autre,0.45,1
+MSG_0285,"slt, ma carte étudiante ne fonctionne plus à l'entrée, je viens de Data Science. Je ne peux plus avancer sans votre retour aujourd'hui.",administratif,elevee,neutre,administratif,administratif,administratif,0.95,1
+MSG_0269,Je vodurais demander le remboursement d'un trop-payé sur mes frais.,financier,moyenne,neutre,financier,financier,financier,0.75,1
+MSG_0087,"Bsr quand aura lieu le contrôle continu de Systèmes d'exploitation pour le groupe TD2? C'est urgent, merci de me répondre aujourd'hui. Franchement, ce n'est pas normal de laisser les étudiants sans réponse.",pedagogique,elevee,negatif,pedagogique,pedagogique,autre,0.45,1
+MSG_0263,"Salut, le son de la salle C104 ne fonctiionne pas pour la presentation. Je suis vraiment decu par le manque de suivi.",technique,elevee,negatif,technique,technique,autre,0.45,1
+MSG_0357,"Slt serait-il possible de changer de groupe de TD pour Anglais? Aucune reponse depuis deux semaines, c'est inadmissible.",pedagogique,moyenne,negatif,pedagogique,pedagogique,pedagogique,0.95,1
+MSG_0141,"Bonsoir, il me faut un document officiel prouvant mon inscription pour un dossier de bourse d'études. Je suis bloqué et l'échéance est vendredi.",administratif,elevee,neutre,administratif,administratif,administratif,0.85,1
+MSG_0030,je n'arrive pas a activer la licence du logiciel demande pour le module Java. Pouvez-vous me confirmer cela dans les prochains jours? C'est la troisieme fois que j'ecris et personne ne reagit.,technique,moyenne,negatif,technique,technique,autre,0.45,1
+MSG_0363,Slt l'emploi du temps affiché en S3 indique une salle qui n'existe pas.,pedagogique,moyenne,neutre,pedagogique,pedagogique,pedagogique,0.85,1
+MSG_0124,"salam, supports dyal java ma kayninch f plateforme merci bzaf, bnne journee",pedagogique,faible,positif,pedagogique,pedagogique,technique,0.85,1
+MSG_0235,"slt mes e-mails importants partent en erreur, je dois envoyer un dossier le 20/11. je ne peux plus avancer sans votre retour aujourd'hui.",technique,elevee,neutre,administratif,autre,administratif,0.65,1
+MSG_0253,"Madame, Monsieur, notre association souhaite organsier une conference dans votre etablissement. Je suis vraiment decu par le manque de suivi.",autre,faible,negatif,pedagogique,autre,autre,0.45,1
+MSG_0356,"Slt je dois fournir un certificat de scolarité à mon employeur, pouvez-vous me l'établir?",administratif,faible,neutre,administratif,administratif,administratif,0.95,1
+MSG_0054,Pouvez-vous m'indiquer le solde de mon compte etudiant?,financier,faible,neutre,financier,financier,financier,0.85,1
+MSG_0046,"Bonjour, est-il possible d'obtenir un relevé de notes officiel signé et cachheté? Je suis bloqué et l'échéance est vendredi.",administratif,elevee,neutre,administratif,administratif,administratif,0.95,1
+MSG_0295,comment obtenir l'att de stage après la fin de mon PFE?,administratif,moyenne,neutre,administratif,administratif,administratif,0.95,1
+MSG_0286,"Bonjour, le paiement en ligne de mes frais ne passe pas, le site affiche une erreur.",financier,elevee,neutre,financier,financier,financier,0.95,1
+MSG_0177,le vpn se deconnecte tutes les cinq minutes.,technique,moyenne,neutre,technique,technique,technique,0.85,1
+MSG_0491,"bsr, je souhaite channger de filiere pour la prochaine rentree, quelle est la demarche?",administratif,moyenne,neutre,administratif,administratif,autre,0.45,1
+MSG_0437,"Bonjour Madame, Monsieur, les dates des rattrapages du semestre S4 sont-elles déjà publiées? Je suis bloqué et l'échéance est vendredi.",pedagogique,elevee,neutre,pedagogique,pedagogique,pedagogique,0.65,1
+MSG_0333,"3afak, wach khrej liste inscription? dyal [matricule]",administratif,moyenne,neutre,administratif,administratif,administratif,0.75,1
+MSG_0243,"Madame, Monsieur, je souhaite paeyr en trois fois, quelle est la procédure? Je suis bloqué et l'échéance est vendredi. C'est la troisième fois que j'écris et personne ne réagit.",financier,elevee,negatif,financier,financier,autre,0.45,1
+MSG_0496,"Bonjour, mon nom n'apparaît pas dans la liste des soutenances de PFE, pouvez-vous véifier?",administratif,faible,neutre,administratif,administratif,administratif,0.75,1
+MSG_0306,"le professeur de Réseaux n'est pas venu depuis deux semaines et personne ne répond. C'est urgent, merci de me répondre aujourd'hui.",pedagogique,elevee,neutre,pedagogique,pedagogique,pedagogique,0.75,1
+MSG_0104,"Slt je n'arrive pas à me connecter au réseau wifi de l'école avec mon téléphone. Merci de traiter ma demande en priorité, la date limite est demain.",technique,elevee,neutre,technique,technique,technique,0.95,1
+MSG_0467,"3afak bghit duplicata carte, carte dya3t liya merci bzaf",administratif,moyenne,neutre,administratif,administratif,administratif,0.95,1
+MSG_0382,Bsr qui contcater svp?,autre,faible,neutre,technique,autre,autre,0.45,1
+MSG_0358,"Salut, echeanncier S6?",financier,moyenne,neutre,administratif,pedagogique,autre,0.45,1
+MSG_0364,Je souhaiterais connaître le caleendrier des soutenances de PFE de Marketing et Commerce. Je commence à en avoir marre de relancer sans cesse.,administratif,faible,negatif,financier,administratif,administratif,0.75,1
+MSG_0480,"3afak, cours dyal réseaux ma kaynach had l simana",pedagogique,moyenne,neutre,pedagogique,pedagogique,pedagogique,0.75,2
+MSG_0415,"Bsr le cours de Analyse 3 n'a pas été assuré avant la fin du mois, sera-t-il rattrapé?",pedagogique,moyenne,neutre,pedagogique,pedagogique,pedagogique,0.75,1
+MSG_0210,Mon compte a été bloqué après plusiieurs tentatives de connexion.,technique,elevee,neutre,technique,technique,technique,0.75,1
+MSG_0091,"Bonsoir, le son de la salle B12 ne fonctionne pas pour la présentation.",technique,elevee,neutre,technique,technique,autre,0.45,2
+MSG_0094,slt mon compte a été bloqué après plusieurs tentatives de connexion.,technique,elevee,neutre,technique,technique,autre,0.55,1
+MSG_0474,"bsr le paiement en ligne de mes frais ne passe pas, le site affiche une erreur. allah ykhellik",financier,elevee,neutre,financier,financier,financier,0.95,1
+MSG_0145,"Bonsoir, l'emploi du temps affiché en S4 indique une salle qui n'existe pas.",pedagogique,moyenne,neutre,pedagogique,pedagogique,pedagogique,0.85,1

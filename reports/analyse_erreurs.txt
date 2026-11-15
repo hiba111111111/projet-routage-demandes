@@ -1,0 +1,51 @@
+==================================================================
+Comparaison des trois approches — synthèse et analyse d'erreurs
+==================================================================
+Jeu : data/processed/test.csv (75 messages, graine 42)
+LLM : backend simulation (aucune clé d'API) — chiffres non représentatifs d'un LLM réel
+
+--- Métriques ---
+Baseline TF-IDF + LinearSVC        accuracy=0.893 F1-macro=0.791 erreurs= 8 inférence=0.03 ms coût/1000=0.0 USD
+CamemBERT fine-tuné                accuracy=0.920 F1-macro=0.876 erreurs= 6 inférence=41.28 ms coût/1000=0.000112 USD
+LLM en prompting (zero-shot)       accuracy=0.773 F1-macro=0.751 erreurs=17 inférence=319.38 ms coût/1000=0.1074 USD
+
+--- Messages erronés par au moins une approche : 23 ---
+MSG_0030 | réel=technique      | baseline=technique      camembert=technique      llm=autre          | je n'arrive pas a activer la licence du logiciel demande pour le module Java. Po
+MSG_0057 | réel=pedagogique    | baseline=pedagogique    camembert=administratif  llm=autre          | bsr passer en td1 svp allah ykhellik
+MSG_0073 | réel=technique      | baseline=technique      camembert=technique      llm=autre          | salam, email institutionnel dyal [matricule] bloqué, 3afak aide
+MSG_0087 | réel=pedagogique    | baseline=pedagogique    camembert=pedagogique    llm=autre          | Bsr quand aura lieu le contrôle continu de Systèmes d'exploitation pour le group
+MSG_0091 | réel=technique      | baseline=technique      camembert=technique      llm=autre          | Bonsoir, le son de la salle B12 ne fonctionne pas pour la présentation.
+MSG_0094 | réel=technique      | baseline=technique      camembert=technique      llm=autre          | slt mon compte a été bloqué après plusieurs tentatives de connexion.
+MSG_0115 | réel=autre          | baseline=financier      camembert=pedagogique    llm=autre          | salam, 3ndi so2al 3am, ma3reftch chkoun nsowel bghit jwaab lyoum
+MSG_0124 | réel=pedagogique    | baseline=pedagogique    camembert=pedagogique    llm=technique      | salam, supports dyal java ma kayninch f plateforme merci bzaf, bnne journee
+MSG_0146 | réel=pedagogique    | baseline=pedagogique    camembert=pedagogique    llm=autre          | Passer en TD3 svp Aucune réponse depuis deux semaines, c'est inadmissible.
+MSG_0235 | réel=technique      | baseline=administratif  camembert=autre          llm=administratif  | slt mes e-mails importants partent en erreur, je dois envoyer un dossier le 20/1
+MSG_0243 | réel=financier      | baseline=financier      camembert=financier      llm=autre          | Madame, Monsieur, je souhaite paeyr en trois fois, quelle est la procédure? Je s
+MSG_0253 | réel=autre          | baseline=pedagogique    camembert=autre          llm=autre          | Madame, Monsieur, notre association souhaite organsier une conference dans votre
+MSG_0261 | réel=technique      | baseline=technique      camembert=technique      llm=autre          | salam, email institutionnel dyal [matricule] bloque, 3afak aide chhal men merra 
+MSG_0263 | réel=technique      | baseline=technique      camembert=technique      llm=autre          | Salut, le son de la salle C104 ne fonctiionne pas pour la presentation. Je suis 
+MSG_0273 | réel=pedagogique    | baseline=pedagogique    camembert=pedagogique    llm=autre          | Emploi du teps S4?
+MSG_0275 | réel=technique      | baseline=technique      camembert=technique      llm=autre          | bsr, le son de la salle a203 ne foncttionne pas pour la présentation. allah ykhe
+MSG_0358 | réel=financier      | baseline=administratif  camembert=pedagogique    llm=autre          | Salut, echeanncier S6?
+MSG_0364 | réel=administratif  | baseline=financier      camembert=administratif  llm=administratif  | Je souhaiterais connaître le caleendrier des soutenances de PFE de Marketing et 
+MSG_0382 | réel=autre          | baseline=technique      camembert=autre          llm=autre          | Bsr qui contcater svp?
+MSG_0385 | réel=autre          | baseline=administratif  camembert=pedagogique    llm=autre          | bsr, bghit ghir chi jawab 3la mochikl dyali, 3afak
+MSG_0489 | réel=pedagogique    | baseline=pedagogique    camembert=pedagogique    llm=technique      | slt ma note de reseaux n'apparait pas sur le portail, pouvez-vous verifier?
+MSG_0490 | réel=autre          | baseline=technique      camembert=administratif  llm=autre          | slt je vous envoie ma candidature spontanée pour un poste d'enseignant vacataire
+MSG_0491 | réel=administratif  | baseline=administratif  camembert=administratif  llm=autre          | bsr, je souhaite channger de filiere pour la prochaine rentree, quelle est la de
+
+--- Paires de confusion (réel -> prédit) ---
+Baseline TF-IDF + LinearSVC : autre -> technique (2), autre -> financier (1), autre -> administratif (1), technique -> administratif (1), autre -> pedagogique (1), financier -> administratif (1), administratif -> financier (1)
+CamemBERT fine-tuné : autre -> pedagogique (2), autre -> administratif (1), pedagogique -> administratif (1), technique -> autre (1), financier -> pedagogique (1)
+LLM en prompting (zero-shot) : technique -> autre (7), pedagogique -> autre (4), pedagogique -> technique (2), financier -> autre (2), technique -> administratif (1), administratif -> autre (1)
+
+--- Focus frontière administratif / pédagogique ---
+Cas de bascule entre les deux classes : 1 sur 75
+MSG_0057 | réel=pedagogique baseline=pedagogique camembert=administratif | bsr passer en td1 svp allah ykhellik
+
+--- Conclusion ---
+CamemBERT offre le meilleur F1-macro (0,876) au prix de 20 minutes de CPU d'entraînement
+et de 41 ms par message ; la baseline tient 97 % de ce F1 pour 0,03 ms par message mais
+écrase la classe « autre » ; le LLM simulé reste en retrait et sur-prédit « autre ».
+Les erreurs résiduelles portent sur « autre » et les messages dégradés : elles relèvent
+du corpus et de la politique de routage, pas seulement du modèle.

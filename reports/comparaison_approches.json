@@ -1,0 +1,573 @@
+{
+  "seed": 42,
+  "jeu": {
+    "fichier": "data/processed/test.csv",
+    "n_messages": 75,
+    "n_entrainement": 350
+  },
+  "backend_llm": {
+    "est_simulation": true,
+    "avertissement": "Aucune clé d'API n'était configurée : les métriques ci-dessous mesurent un SIMULATEUR de LLM, pas un modèle de langage réel. Pour des chiffres réels, relancer avec --backend api et une clé LLM_API_KEY."
+  },
+  "approches": {
+    "baseline": {
+      "nom": "Baseline TF-IDF + LinearSVC",
+      "complexite": "Faible : 5 000 traits TF-IDF et un SVM linéaire, entraînement en moins d'une seconde",
+      "n_erreurs": 8,
+      "accuracy": 0.8933333333333333,
+      "precision_macro": 0.9086134453781511,
+      "recall_macro": 0.7935606060606061,
+      "f1_macro": 0.7906047293109859,
+      "f1_weighted": 0.8723214572631326,
+      "f1_par_classe": {
+        "administratif": 0.913,
+        "pedagogique": 0.976,
+        "technique": 0.909,
+        "financier": 0.87,
+        "autre": 0.286
+      },
+      "temps_entrainement_s": 0.03,
+      "temps_inference_s": 3.1e-05,
+      "cout_1000_messages_usd": 0.0,
+      "couts_detail": {
+        "local": 0.0
+      },
+      "matrice_confusion": [
+        [
+          21,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          20,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          15,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          10,
+          0
+        ],
+        [
+          1,
+          1,
+          2,
+          1,
+          1
+        ]
+      ],
+      "paires_confusion": [
+        {
+          "reel": "autre",
+          "predit": "technique",
+          "n": 2
+        },
+        {
+          "reel": "autre",
+          "predit": "financier",
+          "n": 1
+        },
+        {
+          "reel": "autre",
+          "predit": "administratif",
+          "n": 1
+        },
+        {
+          "reel": "technique",
+          "predit": "administratif",
+          "n": 1
+        },
+        {
+          "reel": "autre",
+          "predit": "pedagogique",
+          "n": 1
+        },
+        {
+          "reel": "financier",
+          "predit": "administratif",
+          "n": 1
+        },
+        {
+          "reel": "administratif",
+          "predit": "financier",
+          "n": 1
+        }
+      ]
+    },
+    "camembert": {
+      "nom": "CamemBERT fine-tuné",
+      "complexite": "Élevée : 110 M paramètres, 8 époques et 20 minutes de CPU pour l'entraînement",
+      "n_erreurs": 6,
+      "accuracy": 0.92,
+      "precision_macro": 0.906060606060606,
+      "recall_macro": 0.8593181818181819,
+      "f1_macro": 0.8762813063514325,
+      "f1_weighted": 0.9159837040005343,
+      "f1_par_classe": {
+        "administratif": 0.957,
+        "pedagogique": 0.905,
+        "technique": 0.968,
+        "financier": 0.952,
+        "autre": 0.6
+      },
+      "temps_entrainement_s": 1181.4,
+      "temps_inference_s": 0.04128,
+      "cout_1000_messages_usd": 0.000112,
+      "couts_detail": {
+        "local": 0.000112
+      },
+      "matrice_confusion": [
+        [
+          22,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          19,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          15,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0,
+          10,
+          0
+        ],
+        [
+          1,
+          2,
+          0,
+          0,
+          3
+        ]
+      ],
+      "paires_confusion": [
+        {
+          "reel": "autre",
+          "predit": "pedagogique",
+          "n": 2
+        },
+        {
+          "reel": "autre",
+          "predit": "administratif",
+          "n": 1
+        },
+        {
+          "reel": "pedagogique",
+          "predit": "administratif",
+          "n": 1
+        },
+        {
+          "reel": "technique",
+          "predit": "autre",
+          "n": 1
+        },
+        {
+          "reel": "financier",
+          "predit": "pedagogique",
+          "n": 1
+        }
+      ]
+    },
+    "llm": {
+      "nom": "LLM en prompting (zero-shot)",
+      "complexite": "Nulle côté entraînement, mais dépendance à un service externe et prompt à maintenir",
+      "n_erreurs": 17,
+      "accuracy": 0.7733333333333333,
+      "precision_macro": 0.8109090909090909,
+      "recall_macro": 0.7945454545454546,
+      "f1_macro": 0.7509995886466474,
+      "f1_weighted": 0.799812971342383,
+      "f1_par_classe": {
+        "administratif": 0.955,
+        "pedagogique": 0.824,
+        "technique": 0.615,
+        "financier": 0.9,
+        "autre": 0.462
+      },
+      "temps_entrainement_s": 0.0,
+      "temps_inference_s": 0.319377,
+      "cout_1000_messages_usd": 0.1074,
+      "couts_detail": {
+        "gpt-4o-mini": {
+          "entree_usd": 0.092,
+          "sortie_usd": 0.0154,
+          "total_usd": 0.1074,
+          "note": "API OpenAI, tarif public indicatif (USD / million de tokens)"
+        },
+        "mistral-small": {
+          "entree_usd": 0.1227,
+          "sortie_usd": 0.0154,
+          "total_usd": 0.1381,
+          "note": "API Mistral, tarif public indicatif (USD / million de tokens)"
+        },
+        "gpt-4o": {
+          "entree_usd": 1.5339,
+          "sortie_usd": 0.256,
+          "total_usd": 1.7899,
+          "note": "API OpenAI, tarif public indicatif (USD / million de tokens)"
+        },
+        "modèle local (électricité)": {
+          "total_usd": 0.000325,
+          "hypothese": "0.12 s par message à 65 W, 0.15 USD/kWh ; matériel déjà amorti, hors temps ingénieur"
+        }
+      },
+      "matrice_confusion": [
+        [
+          21,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          14,
+          2,
+          0,
+          4
+        ],
+        [
+          1,
+          0,
+          8,
+          0,
+          7
+        ],
+        [
+          0,
+          0,
+          0,
+          9,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6
+        ]
+      ],
+      "paires_confusion": [
+        {
+          "reel": "technique",
+          "predit": "autre",
+          "n": 7
+        },
+        {
+          "reel": "pedagogique",
+          "predit": "autre",
+          "n": 4
+        },
+        {
+          "reel": "pedagogique",
+          "predit": "technique",
+          "n": 2
+        },
+        {
+          "reel": "financier",
+          "predit": "autre",
+          "n": 2
+        },
+        {
+          "reel": "technique",
+          "predit": "administratif",
+          "n": 1
+        },
+        {
+          "reel": "administratif",
+          "predit": "autre",
+          "n": 1
+        }
+      ]
+    }
+  },
+  "messages_erroneux": 23,
+  "accord_des_trois": 52,
+  "accords_deux_a_deux": {
+    "baseline_camembert": 66,
+    "baseline_llm": 53,
+    "camembert_llm": 55
+  },
+  "erreurs": [
+    {
+      "id": "MSG_0275",
+      "categorie_reelle": "technique",
+      "urgence_reelle": "elevee",
+      "sentiment_reel": "neutre",
+      "baseline": "technique",
+      "camembert": "technique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0273",
+      "categorie_reelle": "pedagogique",
+      "urgence_reelle": "faible",
+      "sentiment_reel": "neutre",
+      "baseline": "pedagogique",
+      "camembert": "pedagogique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0073",
+      "categorie_reelle": "technique",
+      "urgence_reelle": "moyenne",
+      "sentiment_reel": "neutre",
+      "baseline": "technique",
+      "camembert": "technique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0146",
+      "categorie_reelle": "pedagogique",
+      "urgence_reelle": "faible",
+      "sentiment_reel": "negatif",
+      "baseline": "pedagogique",
+      "camembert": "pedagogique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0261",
+      "categorie_reelle": "technique",
+      "urgence_reelle": "moyenne",
+      "sentiment_reel": "negatif",
+      "baseline": "technique",
+      "camembert": "technique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0489",
+      "categorie_reelle": "pedagogique",
+      "urgence_reelle": "moyenne",
+      "sentiment_reel": "neutre",
+      "baseline": "pedagogique",
+      "camembert": "pedagogique",
+      "llm": "technique",
+      "confiance_llm": 0.75,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0115",
+      "categorie_reelle": "autre",
+      "urgence_reelle": "elevee",
+      "sentiment_reel": "neutre",
+      "baseline": "financier",
+      "camembert": "pedagogique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0490",
+      "categorie_reelle": "autre",
+      "urgence_reelle": "faible",
+      "sentiment_reel": "neutre",
+      "baseline": "technique",
+      "camembert": "administratif",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0385",
+      "categorie_reelle": "autre",
+      "urgence_reelle": "moyenne",
+      "sentiment_reel": "neutre",
+      "baseline": "administratif",
+      "camembert": "pedagogique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0057",
+      "categorie_reelle": "pedagogique",
+      "urgence_reelle": "faible",
+      "sentiment_reel": "neutre",
+      "baseline": "pedagogique",
+      "camembert": "administratif",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0087",
+      "categorie_reelle": "pedagogique",
+      "urgence_reelle": "elevee",
+      "sentiment_reel": "negatif",
+      "baseline": "pedagogique",
+      "camembert": "pedagogique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0263",
+      "categorie_reelle": "technique",
+      "urgence_reelle": "elevee",
+      "sentiment_reel": "negatif",
+      "baseline": "technique",
+      "camembert": "technique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0030",
+      "categorie_reelle": "technique",
+      "urgence_reelle": "moyenne",
+      "sentiment_reel": "negatif",
+      "baseline": "technique",
+      "camembert": "technique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0124",
+      "categorie_reelle": "pedagogique",
+      "urgence_reelle": "faible",
+      "sentiment_reel": "positif",
+      "baseline": "pedagogique",
+      "camembert": "pedagogique",
+      "llm": "technique",
+      "confiance_llm": 0.85,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0235",
+      "categorie_reelle": "technique",
+      "urgence_reelle": "elevee",
+      "sentiment_reel": "neutre",
+      "baseline": "administratif",
+      "camembert": "autre",
+      "llm": "administratif",
+      "confiance_llm": 0.65,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0253",
+      "categorie_reelle": "autre",
+      "urgence_reelle": "faible",
+      "sentiment_reel": "negatif",
+      "baseline": "pedagogique",
+      "camembert": "autre",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0491",
+      "categorie_reelle": "administratif",
+      "urgence_reelle": "moyenne",
+      "sentiment_reel": "neutre",
+      "baseline": "administratif",
+      "camembert": "administratif",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0243",
+      "categorie_reelle": "financier",
+      "urgence_reelle": "elevee",
+      "sentiment_reel": "negatif",
+      "baseline": "financier",
+      "camembert": "financier",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0382",
+      "categorie_reelle": "autre",
+      "urgence_reelle": "faible",
+      "sentiment_reel": "neutre",
+      "baseline": "technique",
+      "camembert": "autre",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0358",
+      "categorie_reelle": "financier",
+      "urgence_reelle": "moyenne",
+      "sentiment_reel": "neutre",
+      "baseline": "administratif",
+      "camembert": "pedagogique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0364",
+      "categorie_reelle": "administratif",
+      "urgence_reelle": "faible",
+      "sentiment_reel": "negatif",
+      "baseline": "financier",
+      "camembert": "administratif",
+      "llm": "administratif",
+      "confiance_llm": 0.75,
+      "tentatives_llm": 1
+    },
+    {
+      "id": "MSG_0091",
+      "categorie_reelle": "technique",
+      "urgence_reelle": "elevee",
+      "sentiment_reel": "neutre",
+      "baseline": "technique",
+      "camembert": "technique",
+      "llm": "autre",
+      "confiance_llm": 0.45,
+      "tentatives_llm": 2
+    },
+    {
+      "id": "MSG_0094",
+      "categorie_reelle": "technique",
+      "urgence_reelle": "elevee",
+      "sentiment_reel": "neutre",
+      "baseline": "technique",
+      "camembert": "technique",
+      "llm": "autre",
+      "confiance_llm": 0.55,
+      "tentatives_llm": 1
+    }
+  ]
+}
