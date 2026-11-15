@@ -1,0 +1,12 @@
+# API de routage des demandes EMSI (service FastAPI)
+fastapi>=0.104
+uvicorn>=0.24
+pydantic>=2.4
+
+# Inférence du modèle CamemBERT fine-tuné
+torch>=2.1
+transformers>=4.35
+tokenizers>=0.15
+
+# Lecture éventuelle des jeux de données / rapports côté service
+pandas>=2.0
