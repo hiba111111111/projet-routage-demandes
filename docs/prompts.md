@@ -256,3 +256,5 @@ python src/evaluate_llm.py --backend api --model gpt-4o-mini --limit 20
 Sortie : `reports/metriques_llm.json`.
 
 > **Important** : sans clé API, le backend par défaut est `simulation`, un répondeur local à base de règles qui imite le contrat JSON (avec imperfections volontaires). Les métriques produites décrivent ce simulateur, **pas un LLM réel** ; le fichier JSON le signale via `backend.est_simulation` et `backend.avertissement`. Le chemin `--backend api` exécute la même chaîne de parsing, de validation et de mesure, avec un vrai modèle.
+
+> **Conséquence sur la comparaison zero-shot / few-shot** : le simulateur classe le message brut et ignore le prompt. Les deux modes obtiennent donc exactement les mêmes métriques de classification dans `reports/metriques_llm.json` ; seuls les tokens, la latence et le coût diffèrent. L'apport réel des exemples few-shot ne peut être mesuré qu'avec `--backend api`.

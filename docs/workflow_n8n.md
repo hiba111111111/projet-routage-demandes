@@ -8,7 +8,7 @@ Le fichier exporté est [`n8n/workflow.json`](../n8n/workflow.json) :
 | --- | --- |
 | Nom du workflow | `Routage des demandes etudiantes EMSI` |
 | Déclencheur | webhook `POST /webhook/routage-em` |
-| Service appelé | `POST http://localhost:8000/classify` |
+| Service appelé | `POST http://host.docker.internal:8000/classify` |
 | Seuil de confiance | `0,70` |
 | Nœuds | 17 (dont 1 note explicative, aucun nœud purement décoratif ailleurs) |
 | Sorties possibles | routage automatique, ou file de validation humaine |
@@ -120,7 +120,7 @@ silencieux coûte plus cher à l'école qu'un message en attente pendant une heu
 ### 3.3 `Classification via l'API` — HTTP Request
 
 - **Type** : `n8n-nodes-base.httpRequest` (v4.2).
-- **Rôle** : `POST http://localhost:8000/classify` avec
+- **Rôle** : `POST http://host.docker.internal:8000/classify` avec
   `{"texte": "<message>"}` en `Content-Type: application/json`.
 - **Paramètres de robustesse** :
   - `timeout: 15000` — au-delà de 15 s, on considère le service indisponible.
@@ -150,8 +150,10 @@ silencieux coûte plus cher à l'école qu'un message en attente pendant une heu
   Trois conditions cumulatives :
   1. `categorie` existe ;
   2. `confiance` existe et est numérique (test `exists` de type nombre) ;
-  3. `categorie` appartient à `administratif, pedagogique, technique, financier,
-     autre`.
+  3. `categorie` correspond à l'expression régulière
+     `/^(administratif|p[eé]dagogique|technique|financier|autre)$/i` : la casse
+     et l'accent de « pédagogique » sont tolérés, toute autre valeur est rejetée.
+     La catégorie est ensuite normalisée (minuscules, sans accent) au nœud 5.
 - **Branche fausse** : réponse invalide (JSON inattendu, proxy qui renvoie du
   HTML, champ renommé après une évolution de l'API) → file de validation
   humaine, avec `motif = reponse_invalide`.
@@ -190,10 +192,11 @@ silencieux coûte plus cher à l'école qu'un message en attente pendant une heu
 - **Type** : `n8n-nodes-base.switch` (v3), une règle par catégorie, sorties
   renommées (`administratif`, `pedagogique`, `technique`, `financier`, `autre`).
 - **Rôle** : transformer la catégorie prédite en service destinataire.
-- **Fallback** : `none` — aucune sortie par défaut. C'est volontaire : la liste
-  des catégories a déjà été validée par le nœud 4, donc un cas non prévu
-  signalerait un bug, et l'exécution doit s'arrêter visiblement plutôt que de
-  router au hasard.
+- **Sortie de secours** : `inconnue` (6e sortie, `fallbackOutput: extra`),
+  branchée sur la file de validation humaine avec `motif = reponse_invalide`.
+  La liste des catégories a déjà été validée par le nœud 4, donc ce cas ne
+  devrait jamais se produire ; s'il se produit (bug, évolution de l'API), la
+  demande n'est ni perdue ni routée au hasard : elle part chez un opérateur.
 
 ### 3.8 `Notifier scolarite` / `Notifier pedagogie` / `Notifier support informatique` / `Notifier service financier` / `Notifier accueil / orientation` — Email
 
@@ -222,6 +225,12 @@ silencieux coûte plus cher à l'école qu'un message en attente pendant une heu
 - **Rôle** : journaliser chaque demande routée automatiquement (référence, date,
   expéditeur, texte, catégorie, confiance, urgence, sentiment, priorité,
   décision, modèle).
+- **Mapping explicite** : ce nœud reçoit la sortie du nœud e-mail (`accepted`,
+  `envelope`, `messageId`…), pas les données de la demande. Les colonnes sont
+  donc lues par référence nommée, `$('Preparer les donnees de routage').item.json.*`
+  et `$('Normaliser la demande').item.json.*`, en mode *Map Each Column
+  Manually*. Avec `$json.*` ou le mode *Map Automatically*, la ligne serait vide
+  et les champs SMTP seraient ajoutés comme colonnes parasites.
 - **Pourquoi un tableur** : c'est le tableau de bord minimal attendu par un
   service scolarité, il ne demande aucune infrastructure, et il fournit les
   données nécessaires pour mesurer a posteriori le taux de routage automatique.
@@ -245,6 +254,10 @@ silencieux coûte plus cher à l'école qu'un message en attente pendant une heu
   `$('Normaliser la demande').item.json.texte`. Sans cette référence explicite,
   le texte serait perdu sur la branche d'erreur du nœud HTTP, qui ne transporte
   pas la requête initiale.
+- **Calcul du motif** : `$json.error` présent → `api_indisponible_timeout_ou_erreur_http` ;
+  sinon `decision = validation_humaine` (champ posé par le nœud 5) →
+  `confiance_insuffisante` ; sinon → `reponse_invalide` (branche fausse du nœud 4
+  ou sortie de secours du Switch).
 - **Traitement humain** : l'opérateur ouvre la feuille, corrige la catégorie
   proposée et transmet au bon service. Chaque ligne corrigée est une donnée
   d'entraînement potentielle pour la prochaine itération du modèle.
@@ -260,8 +273,15 @@ silencieux coûte plus cher à l'école qu'un message en attente pendant une heu
 ```
 
 ```json
-{ "statut": "en_attente_validation", "motif": "confiance_ou_contrat_insuffisant" }
+{ "statut": "en_attente_validation", "motif": "confiance_insuffisante" }
 ```
+
+- **Origine des valeurs** : la réponse « routé » lit ses champs dans
+  `$('Preparer les donnees de routage').item.json`, et la réponse « en attente »
+  relit le champ `motif` de la ligne écrite par `File de validation humaine`
+  (`api_indisponible_timeout_ou_erreur_http`, `confiance_insuffisante` ou
+  `reponse_invalide`). On ne lit pas `$json.error` à cet endroit : l'item reçu est
+  la sortie du nœud Google Sheets, qui ne contient plus l'erreur HTTP d'origine.
 
 - Les deux réponses sont en HTTP 200 : la demande a bien été **acceptée**. Un
   code d'erreur laisserait croire à l'appelant que le message est perdu, alors
@@ -350,13 +370,16 @@ en-têtes listés en 3.9 et 3.10.
 
 ### 5.5 Point d'attention : `localhost` vu depuis Docker
 
-Un conteneur n8n ne voit pas le `localhost` de la machine hôte. Si n8n tourne
-dans Docker et que l'API FastAPI tourne sur l'hôte, remplacer l'URL du nœud 3
-par :
+Un conteneur n8n ne voit pas le `localhost` de la machine hôte. Le fichier
+exporté vise donc la configuration de démonstration (n8n dans Docker Desktop,
+API FastAPI sur l'hôte) et appelle :
 
 ```
 http://host.docker.internal:8000/classify
 ```
+
+Si n8n est installé sans Docker (option B, npm), remplacer cette URL par
+`http://localhost:8000/classify`.
 
 Sous Linux sans Docker Desktop, utiliser l'adresse IP du pont Docker
 (`ip addr show docker0`) ou ajouter `--add-host=host.docker.internal:host-gateway`
@@ -390,8 +413,16 @@ curl -X POST http://localhost:5678/webhook-test/routage-em \
 | Confiance faible | « merci beaucoup pour votre aide, bonne continuation » (confiance ≈ 0,35) | ligne dans `Validation humaine`, réponse `en_attente_validation` |
 | API arrêtée | couper Uvicorn puis renvoyer un message | ligne dans `Validation humaine` avec `motif = api_indisponible…`, réponse `en_attente_validation`, aucune erreur bloquante |
 
-5. Pour un fonctionnement continu, activer le workflow (**Active**) : l'URL
-   publique devient `/webhook/routage-em` (sans `-test`).
+5. Pour un fonctionnement continu, publier le workflow (**Save** puis
+   **Publish**) : l'URL de production `/webhook/routage-em` (sans `-test`) écoute
+   alors en permanence, sans clic entre deux envois. C'est l'URL qu'utilise
+   l'interface Gradio (`app.py`) par défaut. Les exécutions ne s'affichent plus
+   en direct sur le canevas mais dans l'onglet **Executions**. Après toute
+   modification du workflow, refaire **Save** puis **Publish**.
+
+   L'URL de test `/webhook-test/routage-em` n'existe que pendant une écoute
+   (**Execute workflow**) et n'accepte qu'un seul envoi par clic : elle sert au
+   débogage, quand on veut voir chaque nœud s'exécuter.
 
 ## 6. Limites assumées
 

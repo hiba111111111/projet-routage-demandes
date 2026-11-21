@@ -7,6 +7,9 @@ env/
 __pycache__/
 *.py[cod]
 
+# Gradio (exemples signalés, fichiers temporaires)
+.gradio/
+
 # Notebooks
 .ipynb_checkpoints/
 
