@@ -18,8 +18,9 @@ fastapi>=0.104
 uvicorn>=0.24
 pydantic>=2.4
 
-# Interface
+# Interface (app.py appelle le webhook n8n avec requests)
 gradio>=4.0
+requests>=2.31
 
 # Notebook
 jupyter>=1.0
