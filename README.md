@@ -25,7 +25,7 @@ La sortie alimente une API FastAPI et une interface Gradio, avec un enchaînemen
 ├── data/
 │   ├── raw/                # corpus complet (dataset.csv)
 │   └── processed/          # train / val / test (70/15/15)
-├── notebooks/              # 01 données, 02 baseline, 04 LLM, 05 comparaison
+├── notebooks/              # 01 données, 02 baseline, 03 CamemBERT, 04 LLM, 05 comparaison
 ├── src/
 │   ├── generate_dataset.py # corpus synthétique de 500 messages
 │   ├── baseline_models.py  # TF-IDF + LogisticRegression / LinearSVC

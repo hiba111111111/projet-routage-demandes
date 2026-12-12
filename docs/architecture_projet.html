@@ -306,8 +306,9 @@ footer{padding:50px 0 60px;color:var(--muted);font-size:.85rem;text-align:center
       <div class="out"><span style="background:rgba(52,211,153,.12);color:#34d399">→ api/main.py</span></div></div>
   </div>
   <div class="grid g3" style="margin-top:14px">
-    <div class="card rv"><h3>📓 Notebooks</h3><p class="muted" style="font-size:.92rem">01 données, 02 baseline, 04 LLM, 05 comparaison :
-      ils expliquent et rejouent les scripts, puis exportent les figures à 300 dpi dans <code>figures/</code>.</p></div>
+    <div class="card rv"><h3>📓 Notebooks</h3><p class="muted" style="font-size:.92rem">01 données, 02 baseline, 03 CamemBERT, 04 LLM, 05 comparaison :
+      ils expliquent et rejouent les scripts, puis exportent les figures à 300 dpi dans <code>figures/</code>.
+      Le 03 ne fait que lire : il recharge le modèle comme l'API, sans le réentraîner ni écrire de fichier.</p></div>
     <div class="card rv d1"><h3>📁 Artefacts</h3><p class="muted" style="font-size:.92rem"><code>reports/</code> contient les métriques et les rapports,
       <code>figures/</code> les graphiques. <code>data/</code> et <code>models/</code> ne sont pas versionnés (440 Mo de poids).</p></div>
     <div class="card rv d2"><h3>🔒 Reproductibilité</h3><p class="muted" style="font-size:.92rem">Graine 42 partout. Le jeu de test n'est jamais vu
@@ -380,7 +381,9 @@ Content-Type: application/json
     <div>
       <div class="card rv d1"><h3>🎚️ Pourquoi un seuil de 0,70 ?</h3>
         <p class="muted" style="font-size:.93rem">Les prédictions nettes de CamemBERT dépassent ce seuil. Les messages « autre », la classe la plus
-          difficile (F1 0,600), produisent des scores bas. Sous le seuil, un routage automatique n'apporte aucune garantie : un humain tranche.</p></div>
+          difficile (F1 0,600), produisent des scores bas. Sous le seuil, un routage automatique n'apporte aucune garantie : un humain tranche.</p>
+        <p class="muted" style="font-size:.93rem;margin-top:8px"><b style="color:var(--ok)">Mesuré dans le notebook 03</b> sur les 75 messages de test :
+          51 dépassent 0,70 et sont <b>tous</b> bien classés ; les 24 autres (75 % corrects) contiennent les 6 erreurs du modèle.</p></div>
       <div class="card rv d2" style="margin-top:16px"><h3>⚡ L'urgence fixe la priorité, pas le service</h3>
         <p class="muted" style="font-size:.93rem">L'urgence vient d'une heuristique lexicale : elle trie la boîte de réception (P1/P2/P3)
           mais ne choisit jamais le destinataire. Seule la catégorie prédite par le modèle décide du service.</p></div>
@@ -490,7 +493,7 @@ Content-Type: application/json
       <div>│&nbsp;&nbsp; ├── <b>workflow.json</b><span class="cmt">workflow à importer</span></div>
       <div>│&nbsp;&nbsp; └── routage_emsi_google_sheets.xlsx<span class="cmt">modèle du classeur</span></div>
       <div>├── <span class="d">docs/</span><span class="cmt">cadrage, annotation, prompts, workflow, présentations</span></div>
-      <div>├── <span class="d">notebooks/</span><span class="cmt">01 · 02 · 04 · 05</span></div>
+      <div>├── <span class="d">notebooks/</span><span class="cmt">01 · 02 · 03 · 04 · 05</span></div>
       <div>├── <span class="d">reports/</span><span class="cmt">métriques, rapports, prédictions</span></div>
       <div>├── <span class="d">figures/</span><span class="cmt">matrices, distributions</span></div>
       <div>├── <span class="d">data/</span><span class="ign">non versionné</span><span class="cmt">raw/ + processed/</span></div>
