@@ -26,10 +26,10 @@ Toujours depuis la racine du projet (le modèle est cherché dans
 `models/camembert/`) :
 
 ```bash
-.venv/Scripts/python -m uvicorn api.main:app --reload
+.venv/Scripts/python -m uvicorn api.main:app --port 8001 --reload
 ```
 
-Le service écoute sur <http://127.0.0.1:8000>. Les options utiles :
+Le service écoute sur <http://127.0.0.1:8001>. Les options utiles :
 
 - `--reload` : recharge le code à chaque modification (développement) ;
 - `--host 0.0.0.0 --port 8080` : écoute sur toutes les interfaces, autre port ;
@@ -39,7 +39,7 @@ Au démarrage, le journal indique le modèle chargé et le périphérique :
 
 ```
 [API] Modèle chargé : camembert-base fine-tuné (camembert) (cpu)
-INFO:     Uvicorn running on http://127.0.0.1:8000
+INFO:     Uvicorn running on http://127.0.0.1:8001
 ```
 
 Le premier chargement prend quelques secondes (environ 440 Mo de poids). Si
@@ -48,12 +48,12 @@ lexical de secours : `/health` renvoie alors `"statut": "degrade"` et le champ
 `avertissement` explique pourquoi. Pour tester ce repli volontairement :
 
 ```bash
-EMSI_MODEL_DIR=models/inexistant .venv/Scripts/python -m uvicorn api.main:app
+EMSI_MODEL_DIR=models/inexistant .venv/Scripts/python -m uvicorn api.main:app --port 8001
 ```
 
 ## Tester via Swagger (`/docs`)
 
-1. Lancer le service, puis ouvrir <http://127.0.0.1:8000/docs>.
+1. Lancer le service, puis ouvrir <http://127.0.0.1:8001/docs>.
 2. Déplier `GET /health` → **Try it out** → **Execute** : la réponse doit contenir
    `"statut": "ok"` et `"mode": "camembert"`.
 3. Déplier `POST /classify` → **Try it out** : le corps de requête est prérempli.
@@ -78,18 +78,18 @@ Réponse :
 ```
 
 Le schéma complet est aussi disponible en JSON sur
-<http://127.0.0.1:8000/openapi.json>.
+<http://127.0.0.1:8001/openapi.json>.
 
 ### En ligne de commande
 
 ```bash
-curl -X POST http://127.0.0.1:8000/classify \
+curl -X POST http://127.0.0.1:8001/classify \
   -H "Content-Type: application/json" \
   -d '{"texte": "salam, bghit echeancier dyal frais, 3afak bzerba"}'
 ```
 
 ```bash
-curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8001/health
 ```
 
 ## Champs de la réponse

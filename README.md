@@ -61,7 +61,7 @@ python src/comparer_approches.py   # partie 6
 
 ## Démonstration de bout en bout
 
-1. API : `python -m uvicorn api.main:app --port 8000` (voir `api/README.md`).
+1. API : `python -m uvicorn api.main:app --port 8001` (voir `api/README.md`).
 2. n8n : importer `n8n/workflow.json` (voir `docs/workflow_n8n.md`), configurer
    les identifiants SMTP et Google Sheets, puis **Save** et **Publish** pour
    activer le workflow.

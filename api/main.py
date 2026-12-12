@@ -19,8 +19,8 @@ démarrer pour un modèle manquant est inutilisable en démonstration ; un servi
 dégradé qui s'annonce comme tel l'est.
 
 Lancement (depuis la racine du projet) :
-    uvicorn api.main:app --reload
-Documentation interactive : http://127.0.0.1:8000/docs
+    uvicorn api.main:app --port 8001 --reload
+Documentation interactive : http://127.0.0.1:8001/docs
 """
 
 from __future__ import annotations
