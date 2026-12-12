@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routage automatique des demandes étudiantes EMSI — Présentation</title>
+<style>
+:root{
+  --bg1:#07152b; --bg2:#0d2a52; --panel:rgba(255,255,255,.06); --line:rgba(255,255,255,.14);
+  --txt:#e8eef8; --muted:#9fb3cf; --accent:#38bdf8; --accent2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  --adm:#60a5fa; --ped:#a78bfa; --tec:#34d399; --fin:#fbbf24; --aut:#f472b6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg1);color:var(--txt);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:-20%;z-index:0;
+  background:radial-gradient(40% 40% at 20% 20%,rgba(56,189,248,.18),transparent 70%),
+             radial-gradient(35% 35% at 80% 75%,rgba(167,139,250,.18),transparent 70%),
+             linear-gradient(135deg,var(--bg1),var(--bg2));
+  animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,-3%) rotate(3deg)}}
+code,.mono{font-family:Consolas,"Cascadia Code",monospace}
+
+/* ---------- Diapositives ---------- */
+.deck{position:relative;z-index:1;height:100%}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+  padding:56px 7vw 70px;opacity:0;visibility:hidden;transform:translateX(60px) scale(.98);
+  transition:opacity .6s ease,transform .6s ease,visibility .6s}
+.slide.active{opacity:1;visibility:visible;transform:none}
+.slide.past{transform:translateX(-60px) scale(.98)}
+.kicker{color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;margin-bottom:10px}
+h1{font-size:clamp(2rem,4.6vw,3.6rem);line-height:1.1;font-weight:800}
+h2{font-size:clamp(1.6rem,3vw,2.4rem);font-weight:800;margin-bottom:18px}
+h3{font-size:1.1rem;margin-bottom:8px}
+p,li{font-size:clamp(.95rem,1.25vw,1.12rem);line-height:1.55;color:var(--txt)}
+.muted{color:var(--muted)}
+.grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin:7px 0}
+ul.clean li::before{content:"▹";position:absolute;left:4px;color:var(--accent)}
+
+/* ---------- Apparition échelonnée ---------- */
+.r{opacity:0;transform:translateY(22px);transition:opacity .55s ease,transform .55s ease}
+.active .r{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 110ms + 150ms)}
+
+/* ---------- Mise en page ---------- */
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)} .g5{grid-template-columns:repeat(5,1fr)}
+@media (max-width:900px){.g3,.g4,.g5{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;
+  backdrop-filter:blur(6px);transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-4px);border-color:rgba(56,189,248,.5)}
+.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:.82rem;font-weight:600;
+  background:rgba(56,189,248,.15);color:var(--accent);border:1px solid rgba(56,189,248,.35);margin:3px 4px 3px 0}
+.big{font-size:clamp(2rem,3.6vw,3rem);font-weight:800;line-height:1}
+.stat .lab{color:var(--muted);font-size:.85rem;margin-top:6px}
+.row{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:clamp(.85rem,1.1vw,1rem)}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.05em}
+tr.best td{background:rgba(52,211,153,.10)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+
+/* ---------- Titre ---------- */
+.hero{align-items:flex-start}
+.hero .badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--line);margin-bottom:26px;font-weight:600}
+.hero .badge span{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 12px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.orbit{position:absolute;right:6vw;top:50%;width:min(34vw,420px);aspect-ratio:1;transform:translateY(-50%)}
+.orbit .ring{position:absolute;inset:0;border:1px dashed rgba(255,255,255,.18);border-radius:50%;animation:spin 40s linear infinite}
+.orbit .ring.r2{inset:16%;animation-duration:28s;animation-direction:reverse}
+.orbit .ring.r3{inset:32%;animation-duration:18s}
+.orbit .core{position:absolute;inset:40%;border-radius:50%;display:grid;place-items:center;font-size:2.6rem;
+  background:radial-gradient(circle,rgba(56,189,248,.45),rgba(167,139,250,.25));box-shadow:0 0 60px rgba(56,189,248,.45)}
+.orbit .sat{position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;
+  display:grid;place-items:center;font-size:1.05rem;background:#0f2447;border:1px solid var(--line)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:900px){.orbit{display:none}}
+
+/* ---------- Pipeline animé ---------- */
+.flow{display:flex;align-items:stretch;gap:0;margin-top:14px;flex-wrap:nowrap}
+.node{flex:1;min-width:0;text-align:center;padding:16px 10px;border-radius:16px;background:var(--panel);
+  border:1px solid var(--line);position:relative}
+.node .ic{font-size:2rem;display:block;margin-bottom:6px}
+.node b{display:block;font-size:.98rem}
+.node small{color:var(--muted);font-size:.8rem;display:block;margin-top:4px}
+.link{width:46px;flex:0 0 46px;position:relative;align-self:center;height:4px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden}
+.link::after{content:"";position:absolute;top:0;left:-40%;width:40%;height:100%;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:flow 1.6s linear infinite}
+@keyframes flow{to{left:100%}}
+.active .node{animation:lightup 7s infinite;animation-delay:calc(var(--i) * 1s)}
+@keyframes lightup{0%,14%{border-color:var(--line);box-shadow:none}
+  4%{border-color:var(--accent);box-shadow:0 0 28px rgba(56,189,248,.45)}}
+
+/* ---------- Frise ---------- */
+.timeline{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:20px}
+.timeline::before{content:"";position:absolute;top:22px;left:4%;right:4%;height:3px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));transform:scaleX(0);transform-origin:left;transition:transform 1.6s ease .3s}
+.active .timeline::before{transform:scaleX(1)}
+.step{text-align:center;position:relative}
+.step .n{width:46px;height:46px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-weight:800;
+  background:#0f2447;border:2px solid var(--accent);position:relative;z-index:1}
+.step b{display:block;font-size:.95rem}
+.step small{color:var(--muted);font-size:.78rem;display:block;margin-top:4px;line-height:1.35}
+
+/* ---------- Barres ---------- */
+.bars{display:flex;flex-direction:column;gap:11px}
+.bar{display:grid;grid-template-columns:140px 1fr 60px;align-items:center;gap:12px}
+.bar .lbl{font-size:.92rem;color:var(--muted)}
+.bar .track{height:22px;background:rgba(255,255,255,.07);border-radius:8px;overflow:hidden}
+.bar .fill{height:100%;width:0;border-radius:8px;transition:width 1.3s cubic-bezier(.2,.8,.2,1)}
+.active .bar .fill{width:var(--w)}
+.bar .val{font-weight:700;text-align:right}
+.vbars{display:flex;align-items:flex-end;gap:16px;height:230px;padding-top:10px}
+.vbar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.vbar .col{width:70%;height:0;border-radius:10px 10px 4px 4px;transition:height 1.3s cubic-bezier(.2,.8,.2,1)}
+.active .vbar .col{height:var(--h)}
+.vbar .v{font-weight:800;margin-bottom:6px}
+.vbar .t{color:var(--muted);font-size:.8rem;margin-top:8px;text-align:center}
+
+/* ---------- Courbe ---------- */
+.curve path.line{fill:none;stroke:url(#gcurve);stroke-width:4;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;transition:stroke-dashoffset 2.2s ease .4s}
+.active .curve path.line{stroke-dashoffset:0}
+.curve circle{opacity:0;transition:opacity .4s}
+.active .curve circle{opacity:1;transition-delay:calc(var(--i) * .3s + .6s)}
+.curve text{fill:var(--muted);font-size:12px}
+
+/* ---------- Code / JSON ---------- */
+pre.code{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  font-size:clamp(.78rem,1vw,.92rem);line-height:1.55;overflow:auto;color:#d6e2f5;white-space:pre}
+.k{color:#7dd3fc}.s{color:#86efac}.nb{color:#fcd34d}.c{color:#64748b}
+
+/* ---------- Matrices ---------- */
+.cm{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:8px}
+.cm div{aspect-ratio:1.5;display:grid;place-items:center;border-radius:5px;font-weight:700;font-size:.9rem;
+  transform:scale(.4);opacity:0;transition:transform .45s ease,opacity .45s ease}
+.active .cm div{transform:none;opacity:1;transition-delay:calc(var(--d) * 22ms + 300ms)}
+.cmlab{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;font-size:.68rem;color:var(--muted);text-align:center;margin-top:4px}
+
+/* ---------- Démo Gradio ---------- */
+.mock{background:#f8fafc;color:#0f172a;border-radius:16px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.mock .bandeau{background:linear-gradient(120deg,#0f3d75,#1d6fb8);color:#fff;border-radius:12px;padding:12px 16px;font-weight:700;margin-bottom:14px}
+.mock .zone{border:1px solid #e2e8f0;border-radius:10px;padding:12px;min-height:74px;font-size:.95rem;background:#fff}
+.mock .caret{display:inline-block;width:2px;height:1.05em;background:#0f172a;vertical-align:-2px;animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+.mock .btn{display:inline-block;margin-top:10px;background:#3b82f6;color:#fff;border-radius:8px;padding:7px 18px;font-weight:600;transition:transform .2s}
+.mock .btn.press{transform:scale(.92)}
+.decision{margin-top:14px;border-radius:12px;padding:14px;border:1px solid #10b981;background:#ecfdf5;color:#064e3b;
+  opacity:0;transform:translateY(14px);transition:all .6s ease}
+.decision.show{opacity:1;transform:none}
+.decision .jauge{height:10px;background:rgba(0,0,0,.1);border-radius:99px;margin:8px 0 2px;position:relative}
+.decision .jauge i{position:absolute;inset:0 auto 0 0;width:0;background:#10b981;border-radius:99px;transition:width 1.2s ease .3s}
+.decision.show .jauge i{width:72%}
+.decision .jauge b{position:absolute;left:70%;top:-4px;bottom:-4px;width:2px;background:#111827}
+.decision .p1{display:inline-block;background:#dc2626;color:#fff;border-radius:99px;padding:2px 10px;font-size:.8rem}
+
+/* ---------- Outils ---------- */
+.tool{display:flex;gap:12px;align-items:flex-start}
+.tool .ti{font-size:1.6rem;flex:0 0 auto;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.07)}
+.tool b{display:block}
+.tool small{color:var(--muted);font-size:.82rem;line-height:1.35;display:block}
+.cat{font-size:.78rem;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin:4px 0 8px}
+
+/* ---------- Barre de contrôle ---------- */
+.progress{position:fixed;left:0;top:0;height:4px;z-index:5;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s ease}
+.hud{position:fixed;bottom:16px;right:22px;z-index:5;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.85rem}
+.hud button{background:var(--panel);border:1px solid var(--line);color:var(--txt);width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:1rem}
+.hud button:hover{border-color:var(--accent)}
+.help{position:fixed;bottom:22px;left:24px;z-index:5;color:var(--muted);font-size:.78rem;opacity:.75}
+.foot{position:absolute;bottom:22px;left:7vw;color:var(--muted);font-size:.78rem}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<main class="deck" id="deck">
+
+<!-- 1. Titre -->
+<section class="slide hero">
+  <div class="badge r" style="--i:0"><span></span> Projet IA générative textuelle · Semestre 9</div>
+  <h1 class="r" style="--i:1">Routage automatique<br>des <span class="grad">demandes étudiantes</span></h1>
+  <p class="r muted" style="--i:2;margin-top:18px;max-width:620px;font-size:1.2rem">
+    Classer chaque message reçu (catégorie, urgence, sentiment) avec du NLP, puis l'envoyer
+    automatiquement au bon service de l'EMSI.</p>
+  <div class="r" style="--i:3;margin-top:26px">
+    <span class="pill">NLP supervisé</span><span class="pill">CamemBERT</span><span class="pill">FastAPI</span>
+    <span class="pill">n8n</span><span class="pill">Gradio</span>
+  </div>
+  <div class="orbit">
+    <div class="ring"><div class="sat">🏫</div></div>
+    <div class="ring r2"><div class="sat">💻</div></div>
+    <div class="ring r3"><div class="sat">💳</div></div>
+    <div class="core">🎓</div>
+  </div>
+</section>
+
+<!-- 2. Problème -->
+<section class="slide">
+  <div class="kicker r">Le problème</div>
+  <h2 class="r" style="--i:1">Une boîte partagée, des centaines de messages, un tri manuel</h2>
+  <div class="grid g3" style="margin-top:10px">
+    <div class="card r" style="--i:2"><div class="big">📥</div><h3 style="margin-top:12px">Des messages hétérogènes</h3>
+      <p class="muted">Français formel, SMS abrégés, fautes de frappe, darija et arabizi (« salam, bghit attestation… »).</p></div>
+    <div class="card r" style="--i:3"><div class="big">⏳</div><h3 style="margin-top:12px">Un tri lent et coûteux</h3>
+      <p class="muted">Chaque message doit être lu, compris puis transféré au bon service : un étudiant bloqué attend.</p></div>
+    <div class="card r" style="--i:4"><div class="big">🎯</div><h3 style="margin-top:12px">L'objectif</h3>
+      <p class="muted">Prédire <b>catégorie</b>, <b>urgence</b> et <b>sentiment</b>, router automatiquement les cas nets
+      et laisser les cas douteux à un humain.</p></div>
+  </div>
+  <p class="r muted" style="--i:5;margin-top:22px">Principe directeur : <b style="color:var(--txt)">un routage sous supervision</b>.
+    Une erreur de routage silencieuse coûte plus cher qu'un message mis en attente.</p>
+</section>
+
+<!-- 3. Cadrage -->
+<section class="slide">
+  <div class="kicker r">Cadrage</div>
+  <h2 class="r" style="--i:1">5 catégories, 5 services destinataires</h2>
+  <div class="grid g5">
+    <div class="card r" style="--i:2;border-top:3px solid var(--adm)"><div class="big">🏫</div><h3 style="margin-top:10px">administratif</h3><p class="muted">Service Scolarité<br><small>attestations, inscription, stage, PFE</small></p></div>
+    <div class="card r" style="--i:3;border-top:3px solid var(--ped)"><div class="big">📚</div><h3 style="margin-top:10px">pédagogique</h3><p class="muted">Service pédagogique<br><small>cours, notes, examens, emploi du temps</small></p></div>
+    <div class="card r" style="--i:4;border-top:3px solid var(--tec)"><div class="big">💻</div><h3 style="margin-top:10px">technique</h3><p class="muted">Informatique<br><small>wifi, mot de passe, plateforme, VPN</small></p></div>
+    <div class="card r" style="--i:5;border-top:3px solid var(--fin)"><div class="big">💳</div><h3 style="margin-top:10px">financier</h3><p class="muted">Service financier<br><small>frais, paiement, échéancier, bourse</small></p></div>
+    <div class="card r" style="--i:6;border-top:3px solid var(--aut)"><div class="big">🧭</div><h3 style="margin-top:10px">autre</h3><p class="muted">Tri humain<br><small>multi-services, vague, hors périmètre</small></p></div>
+  </div>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="card r" style="--i:7"><h3>⚡ Urgence</h3><p class="muted">faible · moyenne · élevée<br><small>définie par le <b>temps</b> et le <b>blocage</b>, jamais par le ton</small></p></div>
+    <div class="card r" style="--i:8"><h3>💬 Sentiment</h3><p class="muted">positif · neutre · négatif<br><small>le <b>ton</b> du message envers l'école</small></p></div>
+    <div class="card r" style="--i:9"><h3>⚖️ Règles d'arbitrage</h3><p class="muted"><small>On annote l'intention principale. Le stage et le PFE vont en administratif. En cas de doute réel, on choisit « autre ».</small></p></div>
+  </div>
+</section>
+
+<!-- 4. Architecture -->
+<section class="slide">
+  <div class="kicker r">Architecture</div>
+  <h2 class="r" style="--i:1">Le parcours d'une demande, de bout en bout</h2>
+  <div class="flow r" style="--i:2">
+    <div class="node" style="--i:0"><span class="ic">🧑‍🎓</span><b>Étudiant</b><small>saisit sa demande</small></div><div class="link"></div>
+    <div class="node" style="--i:1"><span class="ic">🖥️</span><b>Gradio</b><small>interface web<br>:7860</small></div><div class="link"></div>
+    <div class="node" style="--i:2"><span class="ic">🔗</span><b>n8n</b><small>webhook<br>/routage-em</small></div><div class="link"></div>
+    <div class="node" style="--i:3"><span class="ic">🤖</span><b>FastAPI</b><small>CamemBERT<br>/classify</small></div><div class="link"></div>
+    <div class="node" style="--i:4"><span class="ic">🔀</span><b>Décision</b><small>seuil 0,70<br>aiguillage</small></div><div class="link"></div>
+    <div class="node" style="--i:5"><span class="ic">📧</span><b>Service</b><small>e-mail SMTP</small></div><div class="link"></div>
+    <div class="node" style="--i:6"><span class="ic">📊</span><b>Google Sheets</b><small>historique<br>ou validation</small></div>
+  </div>
+  <div class="grid g3" style="margin-top:24px">
+    <div class="card r" style="--i:3"><h3>🧠 Le modèle</h3><p class="muted">CamemBERT fine-tuné prédit la catégorie et une confiance. Des heuristiques lexicales estiment l'urgence et le sentiment.</p></div>
+    <div class="card r" style="--i:4"><h3>⚙️ L'orchestration</h3><p class="muted">n8n contrôle la réponse de l'API, applique le seuil, notifie le service et journalise la demande.</p></div>
+    <div class="card r" style="--i:5"><h3>👤 La supervision</h3><p class="muted">Confiance basse, réponse invalide ou API en panne : la demande part en file de validation humaine.</p></div>
+  </div>
+</section>
+
+<!-- 5. Démarche -->
+<section class="slide">
+  <div class="kicker r">Démarche</div>
+  <h2 class="r" style="--i:1">Un projet en 7 étapes</h2>
+  <div class="timeline">
+    <div class="step r" style="--i:2"><div class="n">1</div><b>Données</b><small>cadrage, guide d'annotation, corpus de 500 messages</small></div>
+    <div class="step r" style="--i:3"><div class="n">2</div><b>Baseline</b><small>TF-IDF et modèles linéaires</small></div>
+    <div class="step r" style="--i:4"><div class="n">3</div><b>CamemBERT</b><small>fine-tuning d'un modèle français</small></div>
+    <div class="step r" style="--i:5"><div class="n">4</div><b>LLM</b><small>prompting zero-shot et few-shot, Pydantic</small></div>
+    <div class="step r" style="--i:6"><div class="n">5</div><b>Comparaison</b><small>mêmes métriques, analyse d'erreurs</small></div>
+    <div class="step r" style="--i:7"><div class="n">6</div><b>API</b><small>FastAPI : /health et /classify</small></div>
+    <div class="step r" style="--i:8"><div class="n">7</div><b>Automatisation</b><small>workflow n8n et interface Gradio</small></div>
+  </div>
+  <p class="r muted" style="--i:9;margin-top:34px">Chaque étape produit des artefacts versionnés :
+    scripts <code>src/</code>, notebooks, rapports <code>reports/</code>, figures et documentation <code>docs/</code>.</p>
+</section>
+
+<!-- 6. Corpus -->
+<section class="slide">
+  <div class="kicker r">Étape 1 · Données</div>
+  <h2 class="r" style="--i:1">Un corpus synthétique réaliste de 500 messages</h2>
+  <div class="grid g2" style="align-items:start">
+    <div class="card r" style="--i:2">
+      <h3>Répartition par catégorie</h3>
+      <div class="bars" style="margin-top:12px">
+        <div class="bar"><span class="lbl">administratif</span><div class="track"><div class="fill" style="--w:100%;background:var(--adm)"></div></div><span class="val">145</span></div>
+        <div class="bar"><span class="lbl">pédagogique</span><div class="track"><div class="fill" style="--w:89.7%;background:var(--ped)"></div></div><span class="val">130</span></div>
+        <div class="bar"><span class="lbl">technique</span><div class="track"><div class="fill" style="--w:75.9%;background:var(--tec)"></div></div><span class="val">110</span></div>
+        <div class="bar"><span class="lbl">financier</span><div class="track"><div class="fill" style="--w:51.7%;background:var(--fin)"></div></div><span class="val">75</span></div>
+        <div class="bar"><span class="lbl">autre</span><div class="track"><div class="fill" style="--w:27.6%;background:var(--aut)"></div></div><span class="val">40</span></div>
+      </div>
+      <p class="muted" style="margin-top:14px;font-size:.9rem">Découpage stratifié 70 / 15 / 15 avec la graine 42 :
+        <b style="color:var(--txt)">350</b> pour l'entraînement, <b style="color:var(--txt)">75</b> pour la validation, <b style="color:var(--txt)">75</b> pour le test.</p>
+    </div>
+    <div>
+      <div class="grid g3">
+        <div class="card stat r" style="--i:3"><div class="big"><span class="count" data-to="27">0</span>%</div><div class="lab">darija / arabizi</div></div>
+        <div class="card stat r" style="--i:4"><div class="big"><span class="count" data-to="44">0</span></div><div class="lab">messages &lt; 40 caractères</div></div>
+        <div class="card stat r" style="--i:5"><div class="big"><span class="count" data-to="0">0</span></div><div class="lab">doublon et donnée personnelle</div></div>
+      </div>
+      <div class="card r" style="--i:6;margin-top:16px">
+        <h3>Du bruit réaliste, ajouté volontairement</h3>
+        <pre class="code" style="margin-top:8px"><span class="c"># exemples tirés du corpus</span>
+<span class="s">"Salle info ouverte?"</span>
+<span class="s">"salam, prof dyal java ma jaach had simana, chnou ndir?"</span>
+<span class="s">"convention pfe a signer svp je suis vraiment déçu..."</span></pre>
+        <p class="muted" style="font-size:.88rem;margin-top:8px">Abréviations, perte d'accents, fautes de frappe. Les noms sont remplacés par
+          <code>[NOM]</code> et <code>[MATRICULE]</code>. Script : <code>src/generate_dataset.py</code></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Baseline -->
+<section class="slide">
+  <div class="kicker r">Étape 2 · Baseline</div>
+  <h2 class="r" style="--i:1">TF-IDF + modèles linéaires : le point de référence</h2>
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <div class="flow r" style="--i:2;margin-top:0">
+        <div class="node" style="--i:0"><span class="ic">📝</span><b>Texte</b></div><div class="link"></div>
+        <div class="node" style="--i:1"><span class="ic">🔢</span><b>TF-IDF</b><small>uni- et bigrammes<br>5 000 traits</small></div><div class="link"></div>
+        <div class="node" style="--i:2"><span class="ic">📐</span><b>LinearSVC</b><small>ou LogisticRegression</small></div>
+      </div>
+      <ul class="clean r" style="--i:3;margin-top:18px">
+        <li>Liste de mots-outils français maison, enrichie du vocabulaire du corpus (salam, svp, 3afak…)</li>
+        <li><code>C</code> choisi parmi {0,1 ; 1 ; 10} par validation croisée stratifiée à 5 plis</li>
+        <li>Choix du modèle sur la validation, une seule évaluation sur le test</li>
+        <li>Modèle retenu : <b>LinearSVC, C = 10</b></li>
+      </ul>
+    </div>
+    <div>
+      <div class="grid g2">
+        <div class="card stat r" style="--i:4"><div class="big">0,<span class="count" data-to="893" data-pad="3">0</span></div><div class="lab">accuracy (test)</div></div>
+        <div class="card stat r" style="--i:5"><div class="big">0,<span class="count" data-to="791" data-pad="3">0</span></div><div class="lab">F1-macro (test)</div></div>
+      </div>
+      <div class="card r" style="--i:6;margin-top:16px">
+        <h3>F1 par classe</h3>
+        <div class="bars" style="margin-top:10px">
+          <div class="bar"><span class="lbl">pédagogique</span><div class="track"><div class="fill" style="--w:97.6%;background:var(--ped)"></div></div><span class="val">0,976</span></div>
+          <div class="bar"><span class="lbl">administratif</span><div class="track"><div class="fill" style="--w:91.3%;background:var(--adm)"></div></div><span class="val">0,913</span></div>
+          <div class="bar"><span class="lbl">technique</span><div class="track"><div class="fill" style="--w:90.9%;background:var(--tec)"></div></div><span class="val">0,909</span></div>
+          <div class="bar"><span class="lbl">financier</span><div class="track"><div class="fill" style="--w:87%;background:var(--fin)"></div></div><span class="val">0,870</span></div>
+          <div class="bar"><span class="lbl">autre</span><div class="track"><div class="fill" style="--w:28.6%;background:var(--bad)"></div></div><span class="val">0,286</span></div>
+        </div>
+        <p class="muted" style="font-size:.88rem;margin-top:10px">Elle est rapide (0,03 ms par message) mais n'arrive presque pas à reconnaître la classe « autre ».</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. CamemBERT -->
+<section class="slide">
+  <div class="kicker r">Étape 3 · Modèle pré-entraîné</div>
+  <h2 class="r" style="--i:1">Fine-tuning de <span class="grad">camembert-base</span></h2>
+  <div class="grid g2" style="align-items:start">
+    <div class="card r curve" style="--i:2">
+      <h3>F1-macro de validation par époque</h3>
+      <svg viewBox="0 0 520 250" width="100%">
+        <defs><linearGradient id="gcurve" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+        <g stroke="rgba(255,255,255,.1)">
+          <line x1="50" y1="20" x2="500" y2="20"/><line x1="50" y1="70" x2="500" y2="70"/><line x1="50" y1="120" x2="500" y2="120"/>
+          <line x1="50" y1="170" x2="500" y2="170"/><line x1="50" y1="220" x2="500" y2="220"/>
+        </g>
+        <text x="14" y="24">1,0</text><text x="14" y="124">0,5</text><text x="14" y="224">0,0</text>
+        <path class="line" d="M60,201.9 L148,74 L236,55.8 L324,32.1 L412,34 L500,34.2"/>
+        <circle cx="60" cy="201.9" r="6" fill="#38bdf8" style="--i:0"/><circle cx="148" cy="74" r="6" fill="#38bdf8" style="--i:1"/>
+        <circle cx="236" cy="55.8" r="6" fill="#38bdf8" style="--i:2"/><circle cx="324" cy="32.1" r="9" fill="#34d399" style="--i:3"/>
+        <circle cx="412" cy="34" r="6" fill="#a78bfa" style="--i:4"/><circle cx="500" cy="34.2" r="6" fill="#a78bfa" style="--i:5"/>
+        <text x="300" y="16" fill="#34d399" style="fill:#34d399;font-weight:700">meilleure : 0,940</text>
+        <text x="54" y="242">1</text><text x="142" y="242">2</text><text x="230" y="242">3</text><text x="318" y="242">4</text><text x="406" y="242">5</text><text x="494" y="242">6</text>
+      </svg>
+      <p class="muted" style="font-size:.86rem">Arrêt anticipé avec une patience de 2 époques : les poids de l'époque 4 sont restaurés.</p>
+    </div>
+    <div>
+      <div class="grid g3">
+        <div class="card stat r" style="--i:3"><div class="big">0,<span class="count" data-to="920" data-pad="3">0</span></div><div class="lab">accuracy (test)</div></div>
+        <div class="card stat r" style="--i:4"><div class="big">0,<span class="count" data-to="876" data-pad="3">0</span></div><div class="lab">F1-macro (test)</div></div>
+        <div class="card stat r" style="--i:5"><div class="big"><span class="count" data-to="20">0</span>′</div><div class="lab">d'entraînement sur CPU</div></div>
+      </div>
+      <div class="card r" style="--i:6;margin-top:16px">
+        <h3>Configuration</h3>
+        <ul class="clean">
+          <li>110 M paramètres, 5 classes en sortie, <code>max_length = 128</code></li>
+          <li>AdamW, lr 5e-5, batch de 16, warmup de 10 %, gradient clipping</li>
+          <li>Padding dynamique par lot, graines fixées pour la reproductibilité</li>
+          <li>Tokenizer rapide (<code>tokenizer.json</code>) : la DLL de <code>sentencepiece</code> est bloquée sous Windows</li>
+          <li>F1 de « autre » : <b>0,600</b> (contre 0,286 pour la baseline)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. LLM -->
+<section class="slide">
+  <div class="kicker r">Étape 4 · Prompting</div>
+  <h2 class="r" style="--i:1">Un LLM sans entraînement, mais avec un contrat strict</h2>
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <div class="grid g2">
+        <div class="card r" style="--i:2"><h3>Zero-shot</h3><p class="muted">Rôle, taxonomie, urgence, sentiment et format JSON imposé. <b style="color:var(--txt)">≈ 551 tokens</b></p></div>
+        <div class="card r" style="--i:3"><h3>Few-shot</h3><p class="muted">Les mêmes consignes, plus 15 exemples tirés du jeu d'entraînement (3 par classe). <b style="color:var(--txt)">≈ 1 357 tokens</b></p></div>
+      </div>
+      <div class="card r" style="--i:4;margin-top:16px">
+        <h3>Validation en 4 étages</h3>
+        <div class="flow" style="margin-top:10px">
+          <div class="node" style="--i:0"><span class="ic">🔍</span><b>Extraction</b><small>1<sup>er</sup> objet JSON</small></div><div class="link"></div>
+          <div class="node" style="--i:1"><span class="ic">🧹</span><b>Normalisation</b><small>accents, synonymes</small></div><div class="link"></div>
+          <div class="node" style="--i:2"><span class="ic">🛡️</span><b>Pydantic</b><small>Literal strict</small></div><div class="link"></div>
+          <div class="node" style="--i:3"><span class="ic">🔁</span><b>Relance</b><small>rappel de format</small></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <pre class="code r" style="--i:5"><span class="k">class</span> PredictionLLM(BaseModel):
+    model_config = ConfigDict(extra=<span class="s">"forbid"</span>)
+    categorie: Literal[<span class="s">"administratif"</span>, <span class="s">"pedagogique"</span>,
+                       <span class="s">"technique"</span>, <span class="s">"financier"</span>, <span class="s">"autre"</span>]
+    urgence:   Literal[<span class="s">"faible"</span>, <span class="s">"moyenne"</span>, <span class="s">"elevee"</span>]
+    sentiment: Literal[<span class="s">"positif"</span>, <span class="s">"neutre"</span>, <span class="s">"negatif"</span>]
+    confiance: float = Field(ge=<span class="nb">0.0</span>, le=<span class="nb">1.0</span>)</pre>
+      <div class="card r" style="--i:6;margin-top:14px;border-color:rgba(251,191,36,.5)">
+        <h3>⚠️ Honnêteté sur les chiffres</h3>
+        <p class="muted" style="font-size:.92rem">Sans clé d'API, l'évaluation utilise un <b style="color:var(--txt)">simulateur</b> à règles lexicales, qui injecte volontairement des JSON imparfaits.
+          Il valide toute la chaîne (parsing, Pydantic, relance), mais ses scores (F1 0,751) ne mesurent pas un vrai LLM.
+          Un vrai modèle se branche avec <code>--backend api</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Comparaison -->
+<section class="slide">
+  <div class="kicker r">Étape 5 · Comparaison</div>
+  <h2 class="r" style="--i:1">Mêmes 75 messages de test, mêmes métriques</h2>
+  <div class="grid g2" style="align-items:end">
+    <div class="card r" style="--i:2">
+      <h3>F1-macro (catégorie)</h3>
+      <div class="vbars">
+        <div class="vbar"><span class="v">0,791</span><div class="col" style="--h:79.1%;background:linear-gradient(#60a5fa,#1d4ed8)"></div><span class="t">Baseline<br>TF-IDF + SVM</span></div>
+        <div class="vbar"><span class="v" style="color:var(--ok)">0,876</span><div class="col" style="--h:87.6%;background:linear-gradient(#34d399,#047857)"></div><span class="t"><b>CamemBERT</b><br>fine-tuné</span></div>
+        <div class="vbar"><span class="v">0,751</span><div class="col" style="--h:75.1%;background:linear-gradient(#fbbf24,#b45309)"></div><span class="t">LLM<br>(simulé)</span></div>
+      </div>
+    </div>
+    <div class="card r" style="--i:3">
+      <table>
+        <tr><th>Approche</th><th>Acc.</th><th>Erreurs</th><th>Inférence</th><th>Coût / 1 000</th></tr>
+        <tr><td><span class="dot" style="background:#60a5fa"></span>Baseline</td><td>0,893</td><td>8</td><td>0,03 ms</td><td>≈ 0 $</td></tr>
+        <tr class="best"><td><span class="dot" style="background:#34d399"></span><b>CamemBERT</b></td><td><b>0,920</b></td><td><b>6</b></td><td>41 ms</td><td>0,0001 $</td></tr>
+        <tr><td><span class="dot" style="background:#fbbf24"></span>LLM (simulé)</td><td>0,773</td><td>17</td><td>319 ms</td><td>0,11 $*</td></tr>
+      </table>
+      <p class="muted" style="font-size:.8rem;margin-top:10px">* au tarif de référence gpt-4o-mini. Le coût local correspond seulement à l'électricité du CPU, matériel déjà amorti.
+        Entraînement : moins d'1 s pour la baseline, 20 min pour CamemBERT, aucun pour le LLM.</p>
+    </div>
+  </div>
+  <p class="r" style="--i:4;margin-top:20px"><b class="grad">Choix retenu : CamemBERT</b>.
+    Il a le meilleur F1-macro (+0,085 par rapport à la baseline) et ses erreurs touchent des classes voisines. C'est lui qui est servi par l'API.</p>
+</section>
+
+<!-- 11. Matrices -->
+<section class="slide">
+  <div class="kicker r">Étape 5 · Analyse</div>
+  <h2 class="r" style="--i:1">Matrices de confusion côte à côte</h2>
+  <div class="grid g3" id="cms"></div>
+  <p class="muted r" style="--i:5;margin-top:14px;font-size:.88rem">Lignes : catégorie réelle · colonnes : catégorie prédite
+    (adm · péd · tec · fin · aut). Les effectifs sont comptés sur 75 messages de test.</p>
+</section>
+
+<!-- 12. Erreurs -->
+<section class="slide">
+  <div class="kicker r">Étape 5 · Analyse d'erreurs</div>
+  <h2 class="r" style="--i:1">Où et pourquoi les modèles se trompent</h2>
+  <div class="grid g3">
+    <div class="card r" style="--i:2"><div class="big">🧭</div><h3 style="margin-top:10px">La classe « autre »</h3>
+      <p class="muted">Elle est minoritaire (6 messages en test) et hétérogène par construction. Aucune approche ne la résout :
+      sa place est dans la file humaine, pas dans un routage automatique.</p></div>
+    <div class="card r" style="--i:3"><div class="big">↔️</div><h3 style="margin-top:10px">Frontière administratif / pédagogique</h3>
+      <p class="muted">« bsr passer en td1 svp » : CamemBERT y voit une démarche d'inscription (administratif) au lieu d'un changement de groupe de TD.</p></div>
+    <div class="card r" style="--i:4"><div class="big">✂️</div><h3 style="margin-top:10px">Les messages dégradés</h3>
+      <p class="muted">« Salut, echeanncier S6? » : très court et avec une faute, ce message n'apporte presque aucun signal lexical.</p></div>
+  </div>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="card stat r" style="--i:5"><div class="big"><span class="count" data-to="23">0</span>/75</div><div class="lab">messages ratés par au moins une approche</div></div>
+    <div class="card stat r" style="--i:6"><div class="big"><span class="count" data-to="52">0</span>/75</div><div class="lab">messages sur lesquels les trois approches s'accordent</div></div>
+    <div class="card stat r" style="--i:7"><div class="big"><span class="count" data-to="1">0</span>/75</div><div class="lab">bascule administratif / pédagogique</div></div>
+  </div>
+</section>
+
+<!-- 13. API -->
+<section class="slide">
+  <div class="kicker r">Étape 6 · Service</div>
+  <h2 class="r" style="--i:1">Une API FastAPI qui expose le modèle</h2>
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <table class="r" style="--i:2">
+        <tr><th>Endpoint</th><th>Rôle</th></tr>
+        <tr><td><code>GET /health</code></td><td>état du service et modèle réellement chargé</td></tr>
+        <tr><td><code>POST /classify</code></td><td>catégorie, urgence, sentiment et confiance</td></tr>
+        <tr><td><code>GET /docs</code></td><td>Swagger interactif</td></tr>
+      </table>
+      <ul class="clean r" style="--i:3;margin-top:16px">
+        <li>Modèle chargé une seule fois au démarrage (<code>lifespan</code>), inférence protégée par un verrou</li>
+        <li>Schémas <b>Pydantic</b> : <code>texte</code> de 1 à 5 000 caractères, réponses typées par <code>Literal</code></li>
+        <li><b>Repli lexical</b> si le modèle est absent : l'API démarre quand même et l'annonce en <code>statut: "degrade"</code></li>
+        <li>Urgence et sentiment estimés par des heuristiques (aussi en darija : <i>daba, lyoum, 3afak…</i>)</li>
+      </ul>
+    </div>
+    <div>
+      <pre class="code r" style="--i:4"><span class="c">POST /classify</span>
+{ <span class="k">"texte"</span>: <span class="s">"je n'arrive pas à me connecter au wifi de l'école, c'est urgent"</span> }
+
+<span class="c">→ 200 OK</span>
+{
+  <span class="k">"categorie"</span>: <span class="s">"technique"</span>,
+  <span class="k">"urgence"</span>: <span class="s">"elevee"</span>,
+  <span class="k">"sentiment"</span>: <span class="s">"neutre"</span>,
+  <span class="k">"confiance"</span>: <span class="nb">0.7203</span>,
+  <span class="k">"modele_utilise"</span>: <span class="s">"camembert-base fine-tuné (camembert)"</span>
+}</pre>
+      <p class="muted r" style="--i:5;font-size:.88rem;margin-top:10px">Lancement : <code>python -m uvicorn api.main:app --port 8001</code></p>
+    </div>
+  </div>
+</section>
+
+<!-- 14. n8n -->
+<section class="slide">
+  <div class="kicker r">Étape 7 · Automatisation</div>
+  <h2 class="r" style="--i:1">Le workflow n8n : décider, notifier, tracer</h2>
+  <div class="flow r" style="--i:2">
+    <div class="node" style="--i:0"><span class="ic">🔗</span><b>Webhook</b><small>POST /routage-em</small></div><div class="link"></div>
+    <div class="node" style="--i:1"><span class="ic">🧾</span><b>Normaliser</b><small>texte, expéditeur</small></div><div class="link"></div>
+    <div class="node" style="--i:2"><span class="ic">🌐</span><b>HTTP /classify</b><small>timeout 15 s, 1 reprise</small></div><div class="link"></div>
+    <div class="node" style="--i:3"><span class="ic">✅</span><b>Contrat OK ?</b><small>catégorie connue</small></div><div class="link"></div>
+    <div class="node" style="--i:4"><span class="ic">🎚️</span><b>Confiance ≥ 0,70 ?</b><small>priorité P1/P2/P3</small></div><div class="link"></div>
+    <div class="node" style="--i:5"><span class="ic">🔀</span><b>Switch</b><small>5 services</small></div><div class="link"></div>
+    <div class="node" style="--i:6"><span class="ic">📧📊</span><b>E-mail + Sheets</b><small>réponse « route »</small></div>
+  </div>
+  <div class="grid g2" style="margin-top:22px">
+    <div class="card r" style="--i:3">
+      <h3>👤 File de validation humaine</h3>
+      <table style="margin-top:6px">
+        <tr><th>Cas</th><th>Motif enregistré</th></tr>
+        <tr><td>API arrêtée, timeout, HTTP 4xx/5xx</td><td><code>api_indisponible…</code></td></tr>
+        <tr><td>Réponse hors contrat</td><td><code>reponse_invalide</code></td></tr>
+        <tr><td>Confiance &lt; 0,70</td><td><code>confiance_insuffisante</code></td></tr>
+      </table>
+    </div>
+    <div class="card r" style="--i:4">
+      <h3>🧱 Principes de robustesse</h3>
+      <ul class="clean">
+        <li><b>Aucune perte silencieuse</b> : chaque demande finit soit en ligne dans la file, soit en exécution visible en erreur</li>
+        <li>L'urgence fixe la <b>priorité</b> ; elle ne choisit pas le service</li>
+        <li>Réponse HTTP 200 explicite : <code>route</code> ou <code>en_attente_validation</code></li>
+        <li>17 nœuds, exportés dans <code>n8n/workflow.json</code></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 15. Gradio -->
+<section class="slide">
+  <div class="kicker r">Étape 7 · Interface</div>
+  <h2 class="r" style="--i:1">L'interface Gradio, en direct</h2>
+  <div class="grid g2" style="align-items:center">
+    <div class="mock r" style="--i:2">
+      <div class="bandeau">🎓 EMSI · Routage automatique des demandes étudiantes</div>
+      <div class="zone"><span id="typed"></span><span class="caret"></span></div>
+      <span class="btn" id="sendbtn">Envoyer ▶</span>
+      <div class="decision" id="decision">
+        <b>✅ Demande routée automatiquement</b>
+        <div style="margin-top:8px;font-size:1.05rem">💻 <b>Support informatique</b> · <small>catégorie : technique</small></div>
+        <div style="font-size:.8rem;margin-top:8px">CONFIANCE DU MODÈLE · 0,72</div>
+        <div class="jauge"><i></i><b></b></div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:.85rem">
+          <span class="p1">P1 · à traiter en premier</span><span>urgence : élevée</span><span class="mono">DEM-20261212-040416</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <ul class="clean r" style="--i:3">
+        <li>L'interface <b>ne classe rien elle-même</b> : elle appelle le webhook n8n et affiche sa vraie décision</li>
+        <li>Carte <b style="color:var(--ok)">verte</b> : routée, avec le service, une jauge de confiance et le seuil, la priorité et la référence</li>
+        <li>Carte <b style="color:var(--warn)">orange</b> : mise en validation humaine, avec le motif expliqué</li>
+        <li>Carte <b style="color:var(--bad)">rouge</b> : problème technique (n8n arrêté, workflow non publié…), avec la marche à suivre</li>
+        <li>Exemples préparés : wifi urgent, darija, attestation, rattrapages, paiement…</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 16. Technologies -->
+<section class="slide">
+  <div class="kicker r">Technologies et outils</div>
+  <h2 class="r" style="--i:1">La boîte à outils du projet</h2>
+  <div class="grid g4">
+    <div class="r" style="--i:2">
+      <div class="cat">Données &amp; ML</div>
+      <div class="card tool"><div class="ti">🐍</div><div><b>Python 3.12</b><small>langage de tout le projet</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">🐼</div><div><b>pandas · NumPy</b><small>corpus, splits, rapports</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">📐</div><div><b>scikit-learn</b><small>TF-IDF, SVM, GridSearchCV, métriques</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">📈</div><div><b>matplotlib · seaborn</b><small>figures et matrices à 300 dpi</small></div></div>
+    </div>
+    <div class="r" style="--i:3">
+      <div class="cat">Deep learning &amp; LLM</div>
+      <div class="card tool"><div class="ti">🔥</div><div><b>PyTorch</b><small>entraînement et inférence sur CPU</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">🤗</div><div><b>Transformers · tokenizers</b><small>camembert-base, tokenizer rapide</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">🛡️</div><div><b>Pydantic v2</b><small>contrat JSON du LLM et de l'API</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">💬</div><div><b>API compatible OpenAI</b><small>backend LLM réel (option)</small></div></div>
+    </div>
+    <div class="r" style="--i:4">
+      <div class="cat">Service &amp; interface</div>
+      <div class="card tool"><div class="ti">⚡</div><div><b>FastAPI · Uvicorn</b><small>API REST, Swagger /docs</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">🖥️</div><div><b>Gradio</b><small>interface de démonstration</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">📡</div><div><b>requests</b><small>appel au webhook n8n</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">📓</div><div><b>Jupyter</b><small>4 notebooks d'analyse</small></div></div>
+    </div>
+    <div class="r" style="--i:5">
+      <div class="cat">Automatisation &amp; outillage</div>
+      <div class="card tool"><div class="ti">🔁</div><div><b>n8n</b><small>workflow de routage (17 nœuds)</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">🐳</div><div><b>Docker Desktop</b><small>exécute n8n en conteneur</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">📊</div><div><b>Google Sheets · SMTP</b><small>historique, file humaine, e-mails</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">🌿</div><div><b>Git · GitHub · VS Code</b><small>versionnement, PR, édition</small></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 17. Démo -->
+<section class="slide">
+  <div class="kicker r">Démonstration</div>
+  <h2 class="r" style="--i:1">Lancer le projet en 3 terminaux</h2>
+  <div class="grid g3">
+    <div class="card r" style="--i:2"><div class="pill">Terminal 1</div><h3 style="margin-top:8px">🤖 L'API</h3>
+      <pre class="code">.\.venv\Scripts\Activate.ps1
+python -m uvicorn api.main:app --port 8001</pre>
+      <p class="muted" style="font-size:.82rem;margin-top:8px">Vérification : <code>/health</code> doit renvoyer <code>"statut": "ok"</code></p></div>
+    <div class="card r" style="--i:3"><div class="pill">Docker</div><h3 style="margin-top:8px">🔁 n8n</h3>
+      <pre class="code">http://localhost:5678
+Import workflow.json
+Identifiants SMTP + Sheets
+Save → Publish</pre>
+      <p class="muted" style="font-size:.82rem;margin-top:8px">n8n appelle <code>host.docker.internal</code> pour joindre l'API.</p></div>
+    <div class="card r" style="--i:4"><div class="pill">Terminal 2</div><h3 style="margin-top:8px">🖥️ L'interface</h3>
+      <pre class="code">python app.py
+→ http://127.0.0.1:7860</pre>
+      <p class="muted" style="font-size:.82rem;margin-top:8px">Mode production : <code>/webhook/routage-em</code>, sans clic dans n8n.</p></div>
+  </div>
+  <div class="card r" style="--i:5;margin-top:18px">
+    <h3>Reproduire tous les résultats</h3>
+    <pre class="code">python src/generate_dataset.py   <span class="c"># corpus + splits</span>
+python src/baseline_models.py    <span class="c"># étape 2</span>
+python src/train_camembert.py    <span class="c"># étape 3 (~20 min sur CPU)</span>
+python src/evaluate_llm.py       <span class="c"># étape 4 (simulation sans clé)</span>
+python src/comparer_approches.py <span class="c"># étape 5</span></pre>
+  </div>
+</section>
+
+<!-- 18. Limites -->
+<section class="slide">
+  <div class="kicker r">Recul critique</div>
+  <h2 class="r" style="--i:1">Limites et perspectives</h2>
+  <div class="grid g2">
+    <div class="card r" style="--i:2">
+      <h3>🔎 Limites assumées</h3>
+      <ul class="clean">
+        <li>Le corpus est <b>synthétique</b> (500 messages) : il reste à valider sur de vrais messages</li>
+        <li>Le test ne compte que 75 messages, dont 6 « autre » : un seul message fait bouger le F1 de plusieurs points</li>
+        <li>Le <b>LLM n'est pas mesuré</b> : seul le simulateur a été évalué</li>
+        <li>Urgence et sentiment sont estimés par des heuristiques, pas par un modèle entraîné</li>
+        <li>Le seuil de 0,70 est fixé, pas calibré ; l'idempotence n'est pas garantie</li>
+      </ul>
+    </div>
+    <div class="card r" style="--i:3">
+      <h3>🚀 Perspectives</h3>
+      <ul class="clean">
+        <li>Évaluer un vrai LLM (<code>--backend api</code>) en zero-shot et en few-shot</li>
+        <li>Entraîner des têtes dédiées à l'urgence et au sentiment</li>
+        <li>Réentraîner le modèle avec les lignes corrigées de la file humaine (<b>boucle d'amélioration</b>)</li>
+        <li>Calibrer le seuil sur une courbe précision / couverture issue de l'historique</li>
+        <li>Brancher un vrai canal (IMAP, ticketing GLPI ou Jira) et un accusé de réception à l'étudiant</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 19. Conclusion -->
+<section class="slide hero">
+  <div class="kicker r">Conclusion</div>
+  <h1 class="r" style="--i:1">Du message brut<br>au <span class="grad">bon service</span>, automatiquement</h1>
+  <div class="grid g4" style="margin-top:30px;width:100%">
+    <div class="card stat r" style="--i:2"><div class="big">500</div><div class="lab">messages annotés</div></div>
+    <div class="card stat r" style="--i:3"><div class="big">3</div><div class="lab">approches comparées</div></div>
+    <div class="card stat r" style="--i:4"><div class="big" style="color:var(--ok)">0,876</div><div class="lab">F1-macro de CamemBERT</div></div>
+    <div class="card stat r" style="--i:5"><div class="big">1</div><div class="lab">chaîne complète qui fonctionne</div></div>
+  </div>
+  <p class="r muted" style="--i:6;margin-top:26px;max-width:760px">La machine traite les cas nets, l'humain garde la main sur les cas ambigus,
+    et chaque décision est tracée.</p>
+  <p class="r" style="--i:7;margin-top:22px;font-size:1.4rem;font-weight:700">Merci de votre attention 🙏</p>
+</section>
+
+</main>
+
+<div class="help">← → ou espace pour naviguer · F : plein écran</div>
+<div class="hud">
+  <button id="prev" aria-label="Diapositive précédente">‹</button>
+  <span id="counter">1 / 1</span>
+  <button id="next" aria-label="Diapositive suivante">›</button>
+  <button id="fs" aria-label="Plein écran">⛶</button>
+</div>
+
+<script>
+(function () {
+  // ----- Matrices de confusion (reports/comparaison_approches.json) -----
+  const matrices = [
+    { nom: "Baseline TF-IDF + LinearSVC", couleur: [96, 165, 250],
+      m: [[21,0,0,1,0],[0,20,0,0,0],[1,0,15,0,0],[1,0,0,10,0],[1,1,2,1,1]] },
+    { nom: "CamemBERT fine-tuné", couleur: [52, 211, 153],
+      m: [[22,0,0,0,0],[1,19,0,0,0],[0,0,15,0,1],[0,1,0,10,0],[1,2,0,0,3]] },
+    { nom: "LLM en prompting (simulé)", couleur: [251, 191, 36],
+      m: [[21,0,0,0,1],[0,14,2,0,4],[1,0,8,0,7],[0,0,0,9,2],[0,0,0,0,6]] }
+  ];
+  const zone = document.getElementById("cms");
+  matrices.forEach((item, k) => {
+    const carte = document.createElement("div");
+    carte.className = "card r";
+    carte.style.setProperty("--i", k + 2);
+    let cases = "";
+    item.m.forEach((ligne, i) => {
+      const total = ligne.reduce((a, b) => a + b, 0) || 1;
+      ligne.forEach((v, j) => {
+        const alpha = v === 0 ? 0.05 : 0.18 + 0.82 * (v / total);
+        const [r, g, b] = i === j ? item.couleur : [248, 113, 113];
+        cases += `<div style="--d:${i * 5 + j};background:rgba(${r},${g},${b},${alpha.toFixed(2)});` +
+                 `color:${alpha > .55 ? "#07152b" : "#e8eef8"}">${v}</div>`;
+      });
+    });
+    const erreurs = item.m.reduce((s, l, i) => s + l.reduce((a, v, j) => a + (i !== j ? v : 0), 0), 0);
+    carte.innerHTML = `<h3>${item.nom}</h3><div class="muted" style="font-size:.85rem">${erreurs} erreurs sur 75</div>` +
+      `<div class="cm">${cases}</div><div class="cmlab"><span>adm</span><span>péd</span><span>tec</span><span>fin</span><span>aut</span></div>`;
+    zone.appendChild(carte);
+  });
+
+  // ----- Navigation -----
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const progress = document.getElementById("progress");
+  const counter = document.getElementById("counter");
+  let courant = 0;
+
+  function animerCompteurs(slide) {
+    slide.querySelectorAll(".count").forEach(el => {
+      const cible = parseInt(el.dataset.to, 10);
+      const pad = parseInt(el.dataset.pad || "0", 10);
+      const debut = performance.now();
+      const duree = 1300;
+      function pas(t) {
+        const p = Math.min(1, (t - debut) / duree);
+        const v = Math.round(cible * (1 - Math.pow(1 - p, 3)));
+        el.textContent = pad ? String(v).padStart(pad, "0") : v;
+        if (p < 1) requestAnimationFrame(pas);
+      }
+      el.textContent = pad ? "0".repeat(pad) : "0";
+      setTimeout(() => requestAnimationFrame(pas), 350);
+    });
+  }
+
+  let minuteurs = [];
+  function demoGradio(slide) {
+    minuteurs.forEach(clearTimeout); minuteurs = [];
+    const cible = slide.querySelector("#typed");
+    if (!cible) return;
+    const texte = "Mon ordinateur portable est bloqué sur l'écran de démarrage et je dois rendre mon projet demain.";
+    const decision = slide.querySelector("#decision");
+    const bouton = slide.querySelector("#sendbtn");
+    cible.textContent = ""; decision.classList.remove("show");
+    let i = 0;
+    function taper() {
+      cible.textContent = texte.slice(0, ++i);
+      if (i < texte.length) minuteurs.push(setTimeout(taper, 28));
+      else {
+        minuteurs.push(setTimeout(() => bouton.classList.add("press"), 400));
+        minuteurs.push(setTimeout(() => bouton.classList.remove("press"), 650));
+        minuteurs.push(setTimeout(() => decision.classList.add("show"), 1100));
+      }
+    }
+    minuteurs.push(setTimeout(taper, 700));
+  }
+
+  function aller(n) {
+    courant = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => {
+      s.classList.toggle("active", i === courant);
+      s.classList.toggle("past", i < courant);
+    });
+    progress.style.width = ((courant + 1) / slides.length * 100) + "%";
+    counter.textContent = (courant + 1) + " / " + slides.length;
+    animerCompteurs(slides[courant]);
+    demoGradio(slides[courant]);
+    history.replaceState(null, "", "#" + (courant + 1));
+  }
+
+  document.getElementById("next").onclick = () => aller(courant + 1);
+  document.getElementById("prev").onclick = () => aller(courant - 1);
+  document.getElementById("fs").onclick = pleinEcran;
+  function pleinEcran() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+  document.addEventListener("keydown", e => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); aller(courant + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); aller(courant - 1); }
+    else if (e.key === "Home") aller(0);
+    else if (e.key === "End") aller(slides.length - 1);
+    else if (e.key.toLowerCase() === "f") pleinEcran();
+  });
+  let x0 = null;
+  document.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) aller(courant + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+
+  const depart = parseInt(location.hash.slice(1), 10);
+  aller(Number.isFinite(depart) ? depart - 1 : 0);
+})();
+</script>
+</body>
+</html>

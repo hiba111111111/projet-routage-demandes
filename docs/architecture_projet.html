@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture complète — Routage des demandes étudiantes EMSI</title>
+<style>
+:root{
+  --bg:#06111f; --bg2:#0b2140; --panel:rgba(255,255,255,.055); --line:rgba(255,255,255,.13);
+  --txt:#e7eef9; --muted:#97abc8; --accent:#38bdf8; --accent2:#a78bfa;
+  --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --host:#38bdf8; --dock:#2dd4bf; --cloud:#c084fc;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;line-height:1.55}
+body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(45% 40% at 15% 10%,rgba(56,189,248,.14),transparent 70%),
+             radial-gradient(40% 40% at 90% 80%,rgba(167,139,250,.14),transparent 70%),
+             linear-gradient(160deg,var(--bg),var(--bg2))}
+code,.mono,pre{font-family:Consolas,"Cascadia Code",monospace}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+
+/* ---------- Navigation ---------- */
+nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);background:rgba(6,17,31,.72);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;height:58px;overflow-x:auto}
+nav b{white-space:nowrap}
+nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:.9rem;padding:6px 10px;border-radius:8px;transition:.2s}
+nav a:hover,nav a.on{color:var(--txt);background:var(--panel)}
+.progress{position:fixed;top:0;left:0;height:3px;z-index:30;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+
+/* ---------- Sections ---------- */
+section{padding:84px 0 40px}
+.kicker{color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem}
+h1{font-size:clamp(2.1rem,4.8vw,3.7rem);line-height:1.08;font-weight:800;margin:12px 0 16px}
+h2{font-size:clamp(1.6rem,3vw,2.3rem);font-weight:800;margin:8px 0 12px}
+h3{font-size:1.06rem;margin-bottom:6px}
+p.lead{color:var(--muted);font-size:1.12rem;max-width:860px}
+.muted{color:var(--muted)}
+.grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:980px){.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:680px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-3px);border-color:rgba(56,189,248,.45)}
+.pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.78rem;font-weight:600;margin:2px 4px 2px 0;border:1px solid}
+.p-host{color:var(--host);border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.1)}
+.p-dock{color:var(--dock);border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.1)}
+.p-cloud{color:var(--cloud);border-color:rgba(192,132,252,.4);background:rgba(192,132,252,.1)}
+.p-off{color:var(--warn);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1)}
+ul.clean{list-style:none}
+ul.clean li{padding-left:22px;position:relative;margin:6px 0;font-size:.95rem}
+ul.clean li::before{content:"▹";position:absolute;left:3px;color:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}
+pre.code{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:.84rem;line-height:1.55;overflow:auto;color:#d6e2f5}
+.k{color:#7dd3fc}.s{color:#86efac}.nb{color:#fcd34d}.c{color:#64748b}
+
+/* ---------- Apparition au défilement ---------- */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.1s}.rv.d2{transition-delay:.2s}.rv.d3{transition-delay:.3s}.rv.d4{transition-delay:.4s}.rv.d5{transition-delay:.5s}
+
+/* ---------- Héros ---------- */
+.hero{padding-top:70px}
+.layers{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+@media(max-width:860px){.layers{grid-template-columns:1fr}}
+.layer{border-radius:18px;padding:20px;border:1px solid var(--line);background:var(--panel);position:relative;overflow:hidden}
+.layer::after{content:"";position:absolute;inset:auto -40% -60% auto;width:220px;height:220px;border-radius:50%;filter:blur(40px);opacity:.35}
+.layer.l1::after{background:var(--warn)}.layer.l2::after{background:var(--accent)}.layer.l3::after{background:var(--cloud)}
+.layer .num{font-size:2.4rem;font-weight:800;opacity:.25;position:absolute;right:18px;top:8px}
+
+/* ---------- Schéma interactif ---------- */
+.diagram{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:20px;padding:12px;position:relative}
+.diagram svg{width:100%;height:auto;display:block}
+.zone rect{fill:rgba(255,255,255,.025);stroke-dasharray:6 6;stroke-width:1.5}
+.zone text{font-size:13px;font-weight:700;letter-spacing:.08em}
+.comp{cursor:pointer}
+.comp rect.box{fill:#0d2140;stroke:rgba(255,255,255,.22);stroke-width:1.5;rx:14;transition:all .3s}
+.comp:hover rect.box{stroke:var(--accent)}
+.comp.sel rect.box{stroke:var(--accent);stroke-width:2.5;filter:drop-shadow(0 0 12px rgba(56,189,248,.6))}
+.comp.hit rect.box{stroke:var(--ok);filter:drop-shadow(0 0 16px rgba(52,211,153,.75))}
+.comp.down rect.box{stroke:var(--bad);filter:drop-shadow(0 0 16px rgba(248,113,113,.8))}
+.comp text{fill:var(--txt);pointer-events:none}
+.comp .t1{font-size:15px;font-weight:700}.comp .t2{font-size:11.5px;fill:var(--muted)}.comp .ic{font-size:22px}
+.wire{fill:none;stroke:rgba(255,255,255,.18);stroke-width:2;stroke-dasharray:5 6;animation:dash 1.2s linear infinite}
+.wire.lit{stroke:var(--accent);stroke-width:2.6}
+.wire.lit.bad{stroke:var(--bad)}
+@keyframes dash{to{stroke-dashoffset:-22}}
+.wlabel{font-size:10.5px;fill:var(--muted)}
+.packet{filter:drop-shadow(0 0 8px currentColor)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 12px}
+.btn{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--txt);padding:10px 16px;border-radius:12px;font-weight:600;font-size:.92rem;transition:.2s}
+.btn:hover{border-color:var(--accent)}
+.btn.on{background:linear-gradient(90deg,rgba(56,189,248,.25),rgba(167,139,250,.25));border-color:var(--accent)}
+.btn.ok{border-left:4px solid var(--ok)}.btn.warn{border-left:4px solid var(--warn)}.btn.bad{border-left:4px solid var(--bad)}
+.side{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin-top:6px}
+@media(max-width:900px){.side{grid-template-columns:1fr}}
+.log{max-height:360px;overflow:auto}
+.log .ev{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);animation:pop .4s ease}
+.log .ev .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:800;background:rgba(56,189,248,.2);color:var(--accent)}
+.log .ev.badev .n{background:rgba(248,113,113,.2);color:var(--bad)}
+.log .ev.warnev .n{background:rgba(251,191,36,.2);color:var(--warn)}
+.log .ev small{color:var(--muted);display:block}
+.log .ev pre{margin-top:6px;font-size:.76rem;padding:8px 10px}
+@keyframes pop{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.detail h3{display:flex;gap:10px;align-items:center;font-size:1.15rem}
+.detail .tag{margin:6px 0 10px}
+
+/* ---------- Chaîne hors ligne ---------- */
+.chain{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:10px 2px 16px}
+.chain .st{flex:0 0 190px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative}
+.chain .st .ic{font-size:1.7rem}
+.chain .st b{display:block;margin-top:4px}
+.chain .st code{font-size:.76rem;color:var(--accent)}
+.chain .st small{display:block;color:var(--muted);font-size:.8rem;margin-top:6px;line-height:1.4}
+.chain .st .out{margin-top:8px}
+.chain .st .out span{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:6px;background:rgba(251,191,36,.12);color:var(--warn);margin:2px 3px 0 0}
+.chain .ar{flex:0 0 40px;align-self:center;height:3px;background:rgba(255,255,255,.12);position:relative;overflow:hidden;border-radius:3px}
+.chain .ar::after{content:"";position:absolute;inset:0 auto 0 -50%;width:50%;background:linear-gradient(90deg,transparent,var(--warn),transparent);animation:run 1.5s linear infinite}
+@keyframes run{to{left:100%}}
+
+/* ---------- Arbre de décision ---------- */
+.tree{position:relative;padding-left:34px}
+.tree::before{content:"";position:absolute;left:14px;top:8px;bottom:8px;width:3px;border-radius:3px;
+  background:linear-gradient(var(--accent),var(--accent2));transform:scaleY(0);transform-origin:top;transition:transform 2.2s ease}
+.tree.in::before{transform:scaleY(1)}
+.tnode{position:relative;margin:0 0 12px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.tnode::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.tnode .br{display:inline-block;margin-top:6px;font-size:.8rem;padding:2px 9px;border-radius:7px}
+.br.no{background:rgba(248,113,113,.14);color:var(--bad)}.br.yes{background:rgba(52,211,153,.14);color:var(--ok)}
+.tnode.dec::before{border-color:var(--warn);border-radius:3px;transform:rotate(45deg)}
+.tnode.end::before{border-color:var(--ok)}
+
+/* ---------- Topologie ---------- */
+.ports{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:900px){.ports{grid-template-columns:repeat(2,1fr)}}
+.port{text-align:center;padding:20px 14px}
+.port .num{font-size:2.2rem;font-weight:800}
+.port .num small{font-size:1rem;color:var(--muted)}
+
+/* ---------- Arborescence ---------- */
+.tree-files{font-family:Consolas,monospace;font-size:.9rem;line-height:1.8}
+.tree-files div{opacity:0;transform:translateX(-14px);transition:all .45s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree-files.in div{opacity:1;transform:none}
+.tree-files .d{color:var(--accent);font-weight:700}
+.tree-files .cmt{color:var(--muted);font-family:"Segoe UI",sans-serif;font-size:.84rem;margin-left:8px}
+.tree-files .ign{color:var(--warn);font-size:.72rem;margin-left:6px;font-family:"Segoe UI",sans-serif}
+
+footer{padding:50px 0 60px;color:var(--muted);font-size:.85rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<nav><div class="wrap">
+  <b>🏗️ Architecture</b>
+  <a href="#vue">Vue d'ensemble</a>
+  <a href="#schema">Schéma interactif</a>
+  <a href="#hors-ligne">Pipeline ML</a>
+  <a href="#contrats">Contrats</a>
+  <a href="#decision">Décision n8n</a>
+  <a href="#api">API</a>
+  <a href="#deploiement">Déploiement</a>
+  <a href="#erreurs">Erreurs</a>
+  <a href="#depot">Dépôt</a>
+</div></nav>
+
+<!-- ================= Héros / vue d'ensemble ================= -->
+<header class="hero" id="vue"><div class="wrap">
+  <div class="kicker rv">Routage automatique des demandes étudiantes · EMSI</div>
+  <h1 class="rv d1">L'architecture complète,<br><span class="grad">composant par composant</span></h1>
+  <p class="lead rv d2">Le projet se lit en trois couches. Une chaîne <b>hors ligne</b> construit et choisit le modèle.
+    Une chaîne <b>en ligne</b> classe et route chaque demande en quelques secondes. Une couche de
+    <b>supervision</b> garde chaque décision traçable et renvoie les cas douteux vers un humain.</p>
+  <div class="layers">
+    <div class="layer l1 rv d2"><div class="num">1</div><span class="pill p-off">Hors ligne</span>
+      <h3 style="margin-top:8px">Construire le modèle</h3>
+      <p class="muted" style="font-size:.93rem">Génération du corpus, puis entraînement et évaluation de 3 approches (TF-IDF, CamemBERT, LLM).
+        CamemBERT est retenu, puis sauvegardé dans <code>models/camembert/</code>.</p></div>
+    <div class="layer l2 rv d3"><div class="num">2</div><span class="pill p-host">En ligne</span>
+      <h3 style="margin-top:8px">Classer et router</h3>
+      <p class="muted" style="font-size:.93rem">Gradio transmet la demande à n8n. n8n interroge l'API FastAPI, décide selon la confiance,
+        puis notifie le service par e-mail.</p></div>
+    <div class="layer l3 rv d4"><div class="num">3</div><span class="pill p-cloud">Supervision</span>
+      <h3 style="margin-top:8px">Tracer et sécuriser</h3>
+      <p class="muted" style="font-size:.93rem">Google Sheets garde l'historique et la file de validation humaine.
+        Aucune perte silencieuse : chaque demande laisse une trace.</p></div>
+  </div>
+</div></header>
+
+<!-- ================= Schéma interactif ================= -->
+<section id="schema"><div class="wrap">
+  <div class="kicker rv">Exécution en ligne</div>
+  <h2 class="rv d1">Schéma interactif : suivez une demande</h2>
+  <p class="lead rv d2">Choisissez un scénario : le paquet de données parcourt le système et chaque étape s'inscrit dans le journal.
+    Cliquez sur un composant pour afficher son rôle, sa technologie et son fichier.</p>
+
+  <div class="controls rv d3">
+    <button class="btn ok on" data-sc="route">✅ Routage automatique</button>
+    <button class="btn warn" data-sc="faible">⏳ Confiance insuffisante</button>
+    <button class="btn bad" data-sc="panne">❌ API indisponible</button>
+    <button class="btn" id="replay">↻ Rejouer</button>
+  </div>
+
+  <div class="diagram rv d3">
+    <svg viewBox="0 0 1200 600" id="svg">
+      <!-- Zones -->
+      <g class="zone"><rect x="22" y="40" width="290" height="545" rx="18" stroke="#38bdf8"/>
+        <text x="40" y="66" fill="#38bdf8">MACHINE HÔTE · WINDOWS</text></g>
+      <g class="zone"><rect x="372" y="120" width="300" height="400" rx="18" stroke="#2dd4bf"/>
+        <text x="390" y="146" fill="#2dd4bf">DOCKER DESKTOP</text></g>
+      <g class="zone"><rect x="732" y="40" width="446" height="545" rx="18" stroke="#c084fc"/>
+        <text x="750" y="66" fill="#c084fc">SERVICES EXTERNES</text></g>
+
+      <!-- Liaisons -->
+      <path class="wire" id="w1" d="M185,180 L185,270"/>
+      <path class="wire" id="w8" d="M135,270 L135,180"/>
+      <path class="wire" id="w2" d="M260,300 C330,300 330,262 402,262"/>
+      <path class="wire" id="w7" d="M402,330 C330,330 330,340 260,340"/>
+      <path class="wire" id="w3" d="M402,410 C330,410 330,478 260,478"/>
+      <path class="wire" id="w4" d="M260,528 C340,528 336,448 402,448"/>
+      <path class="wire" id="w5" d="M642,230 C700,230 700,135 770,135"/>
+      <path class="wire" id="w5b" d="M950,135 L985,135"/>
+      <path class="wire" id="w6" d="M642,400 C700,400 700,418 770,418"/>
+      <path class="wire" id="w6b" d="M642,440 C700,440 700,478 770,478"/>
+
+      <text class="wlabel" x="192" y="230">saisie</text>
+      <text class="wlabel" x="290" y="250">POST /webhook/routage-em</text>
+      <text class="wlabel" x="298" y="362">{ statut }</text>
+      <text class="wlabel" x="282" y="402">POST :8001/classify</text>
+      <text class="wlabel" x="300" y="552">{ categorie, confiance }</text>
+      <text class="wlabel" x="660" y="168">SMTP</text>
+      <text class="wlabel" x="666" y="392">append</text>
+
+      <!-- Composants -->
+      <g class="comp" data-c="nav" id="c-nav"><rect class="box" x="60" y="100" width="210" height="80"/>
+        <text class="ic" x="78" y="148">🧑‍🎓</text><text class="t1" x="116" y="134">Navigateur</text><text class="t2" x="116" y="154">l'étudiant saisit sa demande</text></g>
+      <g class="comp" data-c="gradio" id="c-gradio"><rect class="box" x="60" y="270" width="200" height="90"/>
+        <text class="ic" x="78" y="322">🖥️</text><text class="t1" x="116" y="306">Gradio</text><text class="t2" x="116" y="326">app.py · port 7860</text><text class="t2" x="116" y="344">cartes de décision</text></g>
+      <g class="comp" data-c="api" id="c-api"><rect class="box" x="60" y="448" width="200" height="110"/>
+        <text class="ic" x="78" y="502">🤖</text><text class="t1" x="116" y="480">FastAPI</text><text class="t2" x="116" y="500">api/main.py · port 8001</text><text class="t2" x="116" y="518">CamemBERT fine-tuné</text><text class="t2" x="116" y="536">+ heuristiques</text></g>
+      <g class="comp" data-c="n8n" id="c-n8n"><rect class="box" x="402" y="170" width="240" height="320"/>
+        <text class="ic" x="420" y="210">🔁</text><text class="t1" x="456" y="200">n8n · workflow</text><text class="t2" x="456" y="218">port 5678 · 17 nœuds</text>
+        <text class="t2" x="424" y="258">① Webhook</text><text class="t2" x="424" y="282">② Normaliser la demande</text>
+        <text class="t2" x="424" y="306">③ Classification via l'API</text><text class="t2" x="424" y="330">④ Réponse exploitable ?</text>
+        <text class="t2" x="424" y="354">⑤ Préparer (priorité P1–P3)</text><text class="t2" x="424" y="378">⑥ Confiance ≥ 0,70 ?</text>
+        <text class="t2" x="424" y="402">⑦ Aiguillage (Switch)</text><text class="t2" x="424" y="426">⑧ Notifier · ⑨ Sheets</text>
+        <text class="t2" x="424" y="450">⑩ Répondre au webhook</text></g>
+      <g class="comp" data-c="smtp" id="c-smtp"><rect class="box" x="770" y="100" width="180" height="70"/>
+        <text class="ic" x="786" y="143">📧</text><text class="t1" x="822" y="130">SMTP</text><text class="t2" x="822" y="150">envoi des e-mails</text></g>
+      <g class="comp" data-c="services" id="c-services"><rect class="box" x="985" y="90" width="172" height="250"/>
+        <text class="t1" x="1003" y="120">Services</text>
+        <text class="t2" x="1003" y="150">🏫 Scolarité</text><text class="t2" x="1003" y="178">📚 Pédagogie</text>
+        <text class="t2" x="1003" y="206">💻 Support informatique</text><text class="t2" x="1003" y="234">💳 Service financier</text>
+        <text class="t2" x="1003" y="262">🧭 Accueil / orientation</text><text class="t2" x="1003" y="300">objet : [P1] DEM-…</text></g>
+      <g class="comp" data-c="sheets" id="c-sheets"><rect class="box" x="770" y="380" width="230" height="140"/>
+        <text class="ic" x="786" y="414">📊</text><text class="t1" x="822" y="404">Google Sheets</text><text class="t2" x="822" y="422">OAuth2</text>
+        <rect x="790" y="440" width="190" height="30" rx="7" fill="rgba(52,211,153,.12)" stroke="rgba(52,211,153,.4)"/>
+        <text class="t2" x="802" y="460" style="fill:#34d399">onglet « Historique »</text>
+        <rect x="790" y="478" width="190" height="30" rx="7" fill="rgba(251,191,36,.12)" stroke="rgba(251,191,36,.4)"/>
+        <text class="t2" x="802" y="498" style="fill:#fbbf24">onglet « Validation humaine »</text></g>
+
+      <circle id="packet" class="packet" r="9" cx="-50" cy="-50" fill="#38bdf8" style="color:#38bdf8"/>
+      <g id="crash" opacity="0"><circle cx="160" cy="503" r="30" fill="rgba(248,113,113,.18)"/><text x="148" y="512" font-size="26" fill="#f87171">✕</text></g>
+    </svg>
+  </div>
+
+  <div class="side">
+    <div class="card"><h3>📜 Journal d'exécution</h3><div class="log" id="log"></div></div>
+    <div class="card detail" id="detail"></div>
+  </div>
+</div></section>
+
+<!-- ================= Pipeline hors ligne ================= -->
+<section id="hors-ligne"><div class="wrap">
+  <div class="kicker rv">Couche 1 · Hors ligne</div>
+  <h2 class="rv d1">Le pipeline ML : du corpus au modèle servi</h2>
+  <p class="lead rv d2">Ces scripts s'exécutent une seule fois, dans l'ordre, pour reproduire tous les résultats.
+    Chacun lit les fichiers produits par le précédent : rien n'est édité à la main.</p>
+  <div class="chain rv d3">
+    <div class="st"><span class="ic">🧪</span><b>Générer le corpus</b><code>src/generate_dataset.py</code>
+      <small>500 messages synthétiques, bruit réaliste, darija ; split stratifié 70/15/15, graine 42</small>
+      <div class="out"><span>data/raw/dataset.csv</span><span>train · val · test</span></div></div>
+    <div class="ar"></div>
+    <div class="st"><span class="ic">📐</span><b>Baseline</b><code>src/baseline_models.py</code>
+      <small>TF-IDF (1–2 grammes) + LogisticRegression / LinearSVC, C par validation croisée à 5 plis</small>
+      <div class="out"><span>metriques_baseline.json</span></div></div>
+    <div class="ar"></div>
+    <div class="st"><span class="ic">🤗</span><b>CamemBERT</b><code>src/train_camembert.py</code>
+      <small>fine-tuning PyTorch, AdamW, arrêt anticipé ; meilleure époque : 4</small>
+      <div class="out"><span>models/camembert/</span><span>metriques_camembert.json</span></div></div>
+    <div class="ar"></div>
+    <div class="st"><span class="ic">💬</span><b>LLM</b><code>src/evaluate_llm.py</code>
+      <small>prompts zero-shot et few-shot, validation Pydantic, relance ; backend simulé ou API</small>
+      <div class="out"><span>metriques_llm.json</span></div></div>
+    <div class="ar"></div>
+    <div class="st"><span class="ic">⚖️</span><b>Comparer</b><code>src/comparer_approches.py</code>
+      <small>mêmes 75 messages de test : F1, matrices, latence, coût</small>
+      <div class="out"><span>predictions_test.csv</span><span>comparaison_approches.json</span></div></div>
+    <div class="ar"></div>
+    <div class="st" style="border-color:rgba(52,211,153,.5)"><span class="ic">🏆</span><b>Modèle retenu</b><code>models/camembert/</code>
+      <small>F1-macro de 0,876 (contre 0,791 pour la baseline). Il est chargé par l'API au démarrage.</small>
+      <div class="out"><span style="background:rgba(52,211,153,.12);color:#34d399">→ api/main.py</span></div></div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card rv"><h3>📓 Notebooks</h3><p class="muted" style="font-size:.92rem">01 données, 02 baseline, 04 LLM, 05 comparaison :
+      ils expliquent et rejouent les scripts, puis exportent les figures à 300 dpi dans <code>figures/</code>.</p></div>
+    <div class="card rv d1"><h3>📁 Artefacts</h3><p class="muted" style="font-size:.92rem"><code>reports/</code> contient les métriques et les rapports,
+      <code>figures/</code> les graphiques. <code>data/</code> et <code>models/</code> ne sont pas versionnés (440 Mo de poids).</p></div>
+    <div class="card rv d2"><h3>🔒 Reproductibilité</h3><p class="muted" style="font-size:.92rem">Graine 42 partout. Le jeu de test n'est jamais vu
+      pendant les choix : les hyperparamètres sont fixés sur la validation, et les exemples few-shot viennent du jeu d'entraînement.</p></div>
+  </div>
+</div></section>
+
+<!-- ================= Contrats ================= -->
+<section id="contrats"><div class="wrap">
+  <div class="kicker rv">Interfaces</div>
+  <h2 class="rv d1">Les contrats de données à chaque frontière</h2>
+  <p class="lead rv d2">Chaque composant ne connaît que le format de son voisin. Ce découplage permet de remplacer
+    le modèle, le front ou le canal d'entrée sans toucher au reste.</p>
+  <div class="grid g2">
+    <div class="card rv"><span class="pill p-host">Gradio → n8n</span><h3 style="margin-top:6px">Demande entrante</h3>
+<pre class="code">POST http://localhost:5678/webhook/routage-em
+{ <span class="k">"message"</span>: <span class="s">"Mon ordinateur est bloqué..."</span>,
+  <span class="k">"email"</span>: <span class="s">"etudiant@emsi.ma"</span> }</pre>
+      <p class="muted" style="font-size:.86rem;margin-top:8px">n8n accepte aussi <code>texte</code> ou <code>text</code>, et <code>expediteur</code> : le nœud « Normaliser » absorbe ces variantes.</p></div>
+    <div class="card rv d1"><span class="pill p-dock">n8n → API</span><h3 style="margin-top:6px">Requête de classification</h3>
+<pre class="code">POST http://host.docker.internal:8001/classify
+Content-Type: application/json
+{ <span class="k">"texte"</span>: <span class="s">"Mon ordinateur est bloqué..."</span> }</pre>
+      <p class="muted" style="font-size:.86rem;margin-top:8px">Pydantic : de 1 à 5 000 caractères, sinon HTTP 422. Timeout de 15 s, une reprise après 2 s.</p></div>
+    <div class="card rv"><span class="pill p-host">API → n8n</span><h3 style="margin-top:6px">Prédiction</h3>
+<pre class="code">{ <span class="k">"categorie"</span>: <span class="s">"technique"</span>,     <span class="c">// CamemBERT</span>
+  <span class="k">"urgence"</span>: <span class="s">"elevee"</span>,          <span class="c">// heuristique</span>
+  <span class="k">"sentiment"</span>: <span class="s">"neutre"</span>,        <span class="c">// heuristique</span>
+  <span class="k">"confiance"</span>: <span class="nb">0.72</span>,            <span class="c">// softmax</span>
+  <span class="k">"modele_utilise"</span>: <span class="s">"camembert-base fine-tuné (camembert)"</span> }</pre></div>
+    <div class="card rv d1"><span class="pill p-dock">n8n → Gradio</span><h3 style="margin-top:6px">Réponse du workflow (HTTP 200)</h3>
+<pre class="code"><span class="c">// routée</span>
+{ <span class="k">"statut"</span>: <span class="s">"route"</span>, <span class="k">"reference"</span>: <span class="s">"DEM-20261212-040416"</span>,
+  <span class="k">"categorie"</span>: <span class="s">"technique"</span>, <span class="k">"confiance"</span>: <span class="nb">0.72</span>,
+  <span class="k">"urgence"</span>: <span class="s">"elevee"</span>, <span class="k">"priorite"</span>: <span class="s">"P1"</span> }
+<span class="c">// mise en attente</span>
+{ <span class="k">"statut"</span>: <span class="s">"en_attente_validation"</span>, <span class="k">"motif"</span>: <span class="s">"confiance_insuffisante"</span> }</pre></div>
+  </div>
+  <div class="card rv" style="margin-top:18px"><span class="pill p-cloud">n8n → Google Sheets</span><h3 style="margin-top:6px">Colonnes écrites</h3>
+    <table>
+      <tr><th>Onglet</th><th>Colonnes</th></tr>
+      <tr><td><b style="color:var(--ok)">Historique</b></td><td><code>reference · horodatage · expediteur · texte · categorie · confiance · urgence · sentiment · priorite · decision · modele_utilise</code></td></tr>
+      <tr><td><b style="color:var(--warn)">Validation humaine</b></td><td><code>horodatage · expediteur · texte · categorie_proposee · confiance · urgence · sentiment · motif</code></td></tr>
+    </table>
+    <p class="muted" style="font-size:.86rem;margin-top:8px">Le nœud Sheets reçoit la sortie du nœud e-mail. Les valeurs sont donc relues par référence nommée :
+      <code>$('Preparer les donnees de routage').item.json.*</code></p></div>
+</div></section>
+
+<!-- ================= Décision n8n ================= -->
+<section id="decision"><div class="wrap">
+  <div class="kicker rv">Orchestration</div>
+  <h2 class="rv d1">La logique de décision du workflow n8n</h2>
+  <div class="grid g2" style="align-items:start">
+    <div class="tree rv" id="tree">
+      <div class="tnode"><b>① Réception de la demande</b> <span class="muted">· Webhook POST, réponse différée (responseNode)</span></div>
+      <div class="tnode"><b>② Normaliser la demande</b> <span class="muted">· texte, expediteur, canal, recu_le</span></div>
+      <div class="tnode dec"><b>③ Classification via l'API</b> <span class="muted">· HTTP Request</span><br>
+        <span class="br no">erreur / timeout → file humaine · api_indisponible…</span></div>
+      <div class="tnode dec"><b>④ Réponse exploitable ?</b> <span class="muted">· catégorie connue et confiance numérique</span><br>
+        <span class="br no">non → file humaine · reponse_invalide</span></div>
+      <div class="tnode"><b>⑤ Préparer les données</b> <span class="muted">· référence DEM-…, priorité (élevée → P1, moyenne → P2, faible → P3)</span></div>
+      <div class="tnode dec"><b>⑥ Confiance ≥ 0,70 ?</b><br>
+        <span class="br no">non → file humaine · confiance_insuffisante</span></div>
+      <div class="tnode dec"><b>⑦ Aiguillage par catégorie</b> <span class="muted">· Switch, 5 sorties + « inconnue »</span><br>
+        <span class="br yes">administratif · pédagogique · technique · financier · autre</span></div>
+      <div class="tnode"><b>⑧ Notifier le service</b> <span class="muted">· e-mail SMTP, objet [P1] DEM-…</span></div>
+      <div class="tnode"><b>⑨ Enregistrer dans l'historique</b> <span class="muted">· Google Sheets</span></div>
+      <div class="tnode end"><b>⑩ Répondre : routage effectué</b> <span class="muted">· { statut: "route", … }</span></div>
+    </div>
+    <div>
+      <div class="card rv d1"><h3>🎚️ Pourquoi un seuil de 0,70 ?</h3>
+        <p class="muted" style="font-size:.93rem">Les prédictions nettes de CamemBERT dépassent ce seuil. Les messages « autre », la classe la plus
+          difficile (F1 0,600), produisent des scores bas. Sous le seuil, un routage automatique n'apporte aucune garantie : un humain tranche.</p></div>
+      <div class="card rv d2" style="margin-top:16px"><h3>⚡ L'urgence fixe la priorité, pas le service</h3>
+        <p class="muted" style="font-size:.93rem">L'urgence vient d'une heuristique lexicale : elle trie la boîte de réception (P1/P2/P3)
+          mais ne choisit jamais le destinataire. Seule la catégorie prédite par le modèle décide du service.</p></div>
+      <div class="card rv d3" style="margin-top:16px"><h3>🧩 Trois entrées, une seule file</h3>
+        <p class="muted" style="font-size:.93rem">Le nœud « File de validation humaine » reçoit trois familles de cas et calcule le motif :
+          <code>$json.error</code> → API indisponible ; <code>decision = validation_humaine</code> → confiance insuffisante ; sinon → réponse invalide.</p></div>
+      <div class="card rv d4" style="margin-top:16px"><h3>🔁 Réponse toujours explicite</h3>
+        <p class="muted" style="font-size:.93rem">Les deux branches répondent en HTTP 200 : la demande est <b>acceptée</b> dans tous les cas.
+          C'est le champ <code>statut</code> qui porte la nuance, et Gradio en tire sa carte verte ou orange.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ================= API ================= -->
+<section id="api"><div class="wrap">
+  <div class="kicker rv">Service de classification</div>
+  <h2 class="rv d1">À l'intérieur de l'API FastAPI</h2>
+  <div class="chain rv d2">
+    <div class="st"><span class="ic">🚀</span><b>Démarrage</b><code>lifespan()</code><small>charge le modèle une seule fois, sinon passe en repli lexical</small></div>
+    <div class="ar"></div>
+    <div class="st"><span class="ic">🛡️</span><b>Validation</b><code>TexteRequete</code><small>Pydantic : texte nettoyé, 1–5 000 caractères, HTTP 422 sinon</small></div>
+    <div class="ar"></div>
+    <div class="st"><span class="ic">✂️</span><b>Tokenisation</b><code>PreTrainedTokenizerFast</code><small>max_length 128, troncature</small></div>
+    <div class="ar"></div>
+    <div class="st"><span class="ic">🧠</span><b>CamemBERT</b><code>inference_mode + verrou</code><small>logits sur 5 classes, une inférence à la fois</small></div>
+    <div class="ar"></div>
+    <div class="st"><span class="ic">📊</span><b>Softmax</b><code>argmax</code><small>catégorie et confiance (probabilité max)</small></div>
+    <div class="ar"></div>
+    <div class="st"><span class="ic">🔤</span><b>Heuristiques</b><code>urgence · sentiment</code><small>motifs français et darija : daba, lyoum, 3afak, ma khdamch…</small></div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card rv"><h3>GET /health</h3><p class="muted" style="font-size:.92rem">Renvoie <code>statut: ok</code> (CamemBERT chargé) ou <code>degrade</code> (repli),
+      avec le dossier, le périphérique (cpu) et l'avertissement éventuel.</p></div>
+    <div class="card rv d1"><h3>POST /classify</h3><p class="muted" style="font-size:.92rem">Renvoie la catégorie, l'urgence, le sentiment, la confiance et le modèle utilisé.
+      Les types sont fermés par <code>Literal</code> : la catégorie est toujours routable.</p></div>
+    <div class="card rv d2"><h3>🛟 Repli lexical</h3><p class="muted" style="font-size:.92rem">Si <code>model.safetensors</code> manque, l'API démarre quand même avec un lexique pondéré.
+      Sa confiance est plafonnée à 0,80, et le repli est annoncé dans chaque réponse.</p></div>
+  </div>
+</div></section>
+
+<!-- ================= Déploiement ================= -->
+<section id="deploiement"><div class="wrap">
+  <div class="kicker rv">Topologie</div>
+  <h2 class="rv d1">Déploiement local : processus, ports et réseau</h2>
+  <div class="ports">
+    <div class="card port rv"><div class="num">7860</div><b>Gradio</b><p class="muted" style="font-size:.86rem">processus Python sur l'hôte<br><code>python app.py</code></p></div>
+    <div class="card port rv d1"><div class="num">5678</div><b>n8n</b><p class="muted" style="font-size:.86rem">conteneur Docker <code>n8n</code><br>interface + webhooks</p></div>
+    <div class="card port rv d2"><div class="num">8001</div><b>FastAPI</b><p class="muted" style="font-size:.86rem">Uvicorn sur l'hôte<br><code>--port 8001</code></p></div>
+    <div class="card port rv d3"><div class="num">☁️</div><b>Google · SMTP</b><p class="muted" style="font-size:.86rem">services externes<br>OAuth2 · identifiants SMTP</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card rv"><h3>🐳 Pourquoi <code>host.docker.internal</code> ?</h3>
+      <p class="muted" style="font-size:.93rem">Dans un conteneur, <code>localhost</code> désigne le conteneur lui-même. n8n joint donc l'API de l'hôte via
+        l'alias <code>host.docker.internal</code>, fourni par Docker Desktop. Dans l'autre sens, Gradio (sur l'hôte) appelle n8n
+        sur <code>localhost:5678</code>, publié par Docker.</p></div>
+    <div class="card rv d1"><h3>🔌 Pourquoi le port 8001 ?</h3>
+      <p class="muted" style="font-size:.93rem">Sur cette machine, le port 8000 est déjà pris par le backend Docker d'un autre projet (erreur 10048 au démarrage d'Uvicorn).
+        L'API est donc lancée sur 8001, et le nœud n8n « Classification via l'API » pointe vers <code>:8001/classify</code>.</p></div>
+    <div class="card rv"><h3>🧪 Production ou test</h3>
+      <p class="muted" style="font-size:.93rem"><code>/webhook/routage-em</code> écoute en continu une fois le workflow <b>publié</b> : c'est l'URL par défaut de Gradio.
+        <code>/webhook-test/…</code> n'accepte qu'un envoi par clic sur « Execute » : elle sert au débogage nœud par nœud
+        (variable <code>EMSI_WEBHOOK_URL</code>).</p></div>
+    <div class="card rv d1"><h3>🔐 Identifiants</h3>
+      <p class="muted" style="font-size:.93rem">Les secrets restent <b>dans n8n</b> : client OAuth Google (Sheets et Drive API activées, utilisateur test) et compte SMTP.
+        Aucun secret dans le dépôt : <code>.env</code> est ignoré par git. En mode test, Google invalide le jeton au bout de 7 jours : il suffit de se reconnecter.</p></div>
+  </div>
+</div></section>
+
+<!-- ================= Erreurs ================= -->
+<section id="erreurs"><div class="wrap">
+  <div class="kicker rv">Robustesse</div>
+  <h2 class="rv d1">Gestion des pannes : aucune perte silencieuse</h2>
+  <div class="card rv d2">
+    <table>
+      <tr><th>Situation</th><th>Détection</th><th>Conséquence</th><th>Ce que voit l'étudiant</th></tr>
+      <tr><td>API arrêtée ou mauvais port</td><td>erreur de connexion sur ③</td><td>file humaine, <code>api_indisponible…</code></td><td><span style="color:var(--warn)">carte orange</span></td></tr>
+      <tr><td>Timeout (&gt; 15 s)</td><td>timeout de ③, après 1 reprise</td><td>idem</td><td><span style="color:var(--warn)">carte orange</span></td></tr>
+      <tr><td>HTTP 422 / 5xx</td><td><code>continueErrorOutput</code></td><td>idem, message conservé</td><td><span style="color:var(--warn)">carte orange</span></td></tr>
+      <tr><td>Catégorie inconnue, JSON inattendu</td><td>④ Réponse exploitable ?</td><td>file humaine, <code>reponse_invalide</code></td><td><span style="color:var(--warn)">carte orange</span></td></tr>
+      <tr><td>Confiance &lt; 0,70</td><td>⑥ seuil</td><td>file humaine, <code>confiance_insuffisante</code></td><td><span style="color:var(--warn)">carte orange</span></td></tr>
+      <tr><td>Panne SMTP ou Sheets (identifiant expiré)</td><td>erreur du nœud</td><td>exécution en rouge dans n8n, rien n'est masqué</td><td><span style="color:var(--bad)">carte rouge</span></td></tr>
+      <tr><td>n8n arrêté / workflow non publié</td><td>Gradio : connexion refusée / 404</td><td>aucune exécution</td><td><span style="color:var(--bad)">carte rouge avec la marche à suivre</span></td></tr>
+      <tr><td>Modèle absent</td><td>API : <code>model.safetensors</code> introuvable</td><td>repli lexical, <code>statut: degrade</code></td><td>routage dégradé mais annoncé</td></tr>
+    </table>
+  </div>
+</div></section>
+
+<!-- ================= Dépôt ================= -->
+<section id="depot"><div class="wrap">
+  <div class="kicker rv">Code source</div>
+  <h2 class="rv d1">L'arborescence du dépôt</h2>
+  <div class="grid g2" style="align-items:start">
+    <div class="card rv d2"><div class="tree-files" id="files">
+      <div class="d">projet-routage-demandes/</div>
+      <div>├── <b>app.py</b><span class="cmt">interface Gradio → webhook n8n</span></div>
+      <div>├── requirements.txt<span class="cmt">dépendances du projet</span></div>
+      <div>├── <span class="d">api/</span></div>
+      <div>│&nbsp;&nbsp; ├── <b>main.py</b><span class="cmt">FastAPI : /health, /classify</span></div>
+      <div>│&nbsp;&nbsp; └── README.md · requirements.txt</div>
+      <div>├── <span class="d">src/</span></div>
+      <div>│&nbsp;&nbsp; ├── generate_dataset.py<span class="cmt">corpus de 500 messages</span></div>
+      <div>│&nbsp;&nbsp; ├── baseline_models.py<span class="cmt">TF-IDF + SVM</span></div>
+      <div>│&nbsp;&nbsp; ├── train_camembert.py<span class="cmt">fine-tuning</span></div>
+      <div>│&nbsp;&nbsp; ├── evaluate_llm.py<span class="cmt">prompting + Pydantic</span></div>
+      <div>│&nbsp;&nbsp; └── comparer_approches.py<span class="cmt">comparaison</span></div>
+      <div>├── <span class="d">n8n/</span></div>
+      <div>│&nbsp;&nbsp; ├── <b>workflow.json</b><span class="cmt">workflow à importer</span></div>
+      <div>│&nbsp;&nbsp; └── routage_emsi_google_sheets.xlsx<span class="cmt">modèle du classeur</span></div>
+      <div>├── <span class="d">docs/</span><span class="cmt">cadrage, annotation, prompts, workflow, présentations</span></div>
+      <div>├── <span class="d">notebooks/</span><span class="cmt">01 · 02 · 04 · 05</span></div>
+      <div>├── <span class="d">reports/</span><span class="cmt">métriques, rapports, prédictions</span></div>
+      <div>├── <span class="d">figures/</span><span class="cmt">matrices, distributions</span></div>
+      <div>├── <span class="d">data/</span><span class="ign">non versionné</span><span class="cmt">raw/ + processed/</span></div>
+      <div>└── <span class="d">models/camembert/</span><span class="ign">non versionné</span><span class="cmt">≈ 440 Mo</span></div>
+    </div></div>
+    <div>
+      <div class="card rv d2"><h3>🧰 Technologies par couche</h3>
+        <table>
+          <tr><th>Couche</th><th>Technologies</th></tr>
+          <tr><td>Données</td><td>Python, pandas, NumPy</td></tr>
+          <tr><td>ML classique</td><td>scikit-learn (TF-IDF, LinearSVC, GridSearchCV)</td></tr>
+          <tr><td>Deep learning</td><td>PyTorch, Transformers, tokenizers (camembert-base)</td></tr>
+          <tr><td>LLM</td><td>prompts, Pydantic v2, API compatible OpenAI (option)</td></tr>
+          <tr><td>Service</td><td>FastAPI, Uvicorn, Pydantic</td></tr>
+          <tr><td>Interface</td><td>Gradio, requests</td></tr>
+          <tr><td>Automatisation</td><td>n8n (Docker Desktop), SMTP, Google Sheets OAuth2</td></tr>
+          <tr><td>Analyse</td><td>Jupyter, matplotlib, seaborn</td></tr>
+          <tr><td>Outillage</td><td>Git, GitHub, VS Code, environnement virtuel .venv</td></tr>
+        </table></div>
+      <div class="card rv d3" style="margin-top:16px"><h3>▶️ Ordre de lancement</h3>
+<pre class="code"><span class="c"># 1. API (terminal 1)</span>
+python -m uvicorn api.main:app --port 8001
+<span class="c"># 2. n8n : Docker Desktop → conteneur n8n → workflow publié</span>
+<span class="c"># 3. Interface (terminal 2)</span>
+python app.py   <span class="c"># → http://127.0.0.1:7860</span></pre></div>
+    </div>
+  </div>
+</div></section>
+
+<footer>Architecture du projet « Routage automatique des demandes étudiantes EMSI » · document autonome, fonctionne hors ligne</footer>
+
+<script>
+(function () {
+  // ---------- Apparition au défilement et barre de progression ----------
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); obs.unobserve(e.target); } });
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".rv, .tree, .tree-files").forEach(el => obs.observe(el));
+  document.querySelectorAll(".tree-files div").forEach((d, i) => d.style.transitionDelay = (i * 60) + "ms");
+
+  const bar = document.getElementById("progress");
+  const liens = Array.from(document.querySelectorAll("nav a"));
+  window.addEventListener("scroll", () => {
+    const h = document.documentElement;
+    bar.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+    let actif = null;
+    liens.forEach(a => { const s = document.querySelector(a.getAttribute("href")); if (s && s.getBoundingClientRect().top < 140) actif = a; });
+    liens.forEach(a => a.classList.toggle("on", a === actif));
+  }, { passive: true });
+
+  // ---------- Fiches des composants ----------
+  const fiches = {
+    nav: { ic: "🧑‍🎓", nom: "Navigateur de l'étudiant", tags: ["p-host:hôte"],
+      txt: "Point de départ : l'étudiant ouvre http://127.0.0.1:7860, saisit sa demande (et son e-mail, facultatif) puis clique sur « Envoyer ».",
+      pts: ["Aucune installation côté étudiant", "Exemples vérifiés proposés en un clic", "Carte de décision affichée en retour"] },
+    gradio: { ic: "🖥️", nom: "Interface Gradio", fichier: "app.py", tags: ["p-host:hôte · 7860", "p-host:Python"],
+      txt: "Interface de démonstration. Elle ne classe rien elle-même : elle envoie un POST JSON au webhook n8n et transforme la réponse en carte visuelle.",
+      pts: ["requests.post(WEBHOOK_URL, timeout = 60 s)", "statut « route » → carte verte, avec jauge de confiance et priorité", "statut « en_attente_validation » → carte orange, avec le motif", "Erreur de connexion, 404 ou réponse non JSON → carte rouge, avec un conseil", "URL de test possible via EMSI_WEBHOOK_URL"] },
+    n8n: { ic: "🔁", nom: "Workflow n8n", fichier: "n8n/workflow.json", tags: ["p-dock:Docker · 5678", "p-dock:17 nœuds"],
+      txt: "Le chef d'orchestre. Il reçoit la demande, appelle l'API, vérifie le contrat de réponse, applique le seuil de 0,70, aiguille vers le bon service, journalise, puis répond à Gradio.",
+      pts: ["Webhook en mode responseNode : la réponse est envoyée en fin de branche", "HTTP Request : timeout 15 s, 2 tentatives, sortie d'erreur câblée", "If : contrôle du contrat, puis contrôle du seuil", "Switch : 5 catégories + une sortie de secours « inconnue »", "Respond to Webhook : statut route ou en_attente_validation"] },
+    api: { ic: "🤖", nom: "API FastAPI + CamemBERT", fichier: "api/main.py", tags: ["p-host:hôte · 8001", "p-host:Uvicorn"],
+      txt: "Le service d'intelligence. Il charge le modèle CamemBERT fine-tuné au démarrage et classe chaque texte reçu sur /classify.",
+      pts: ["Catégorie et confiance : CamemBERT + softmax", "Urgence et sentiment : heuristiques lexicales (français et darija)", "Validation Pydantic des entrées et des sorties", "Repli lexical si le modèle est absent (statut « degrade »)", "Documentation Swagger sur /docs"] },
+    smtp: { ic: "📧", nom: "Serveur SMTP", tags: ["p-cloud:externe"],
+      txt: "Envoie la notification au service concerné. Chaque nœud « Notifier … » de n8n utilise l'identifiant SMTP configuré dans n8n.",
+      pts: ["Objet préfixé par la priorité : [P1] DEM-…", "Corps HTML : référence, catégorie, confiance, urgence, sentiment, texte", "Une panne SMTP fait échouer l'exécution de façon visible"] },
+    services: { ic: "🏢", nom: "Services de l'école", tags: ["p-cloud:destinataires"],
+      txt: "Les cinq destinataires du routage, un nœud e-mail par service pour garder le graphe lisible.",
+      pts: ["administratif → Scolarité", "pédagogique → Service pédagogique", "technique → Support informatique", "financier → Service financier", "autre → Accueil / orientation"] },
+    sheets: { ic: "📊", nom: "Google Sheets", fichier: "n8n/routage_emsi_google_sheets.xlsx", tags: ["p-cloud:OAuth2"],
+      txt: "Le tableau de bord minimal : chaque demande y laisse une ligne, dans l'un des deux onglets.",
+      pts: ["« Historique » : demandes routées automatiquement", "« Validation humaine » : cas douteux, avec leur motif", "Base pour calibrer le seuil et réentraîner le modèle", "Identifiant OAuth2 : client Google Cloud + utilisateur test"] }
+  };
+  const detail = document.getElementById("detail");
+  function afficherFiche(cle) {
+    const f = fiches[cle];
+    document.querySelectorAll(".comp").forEach(c => c.classList.toggle("sel", c.dataset.c === cle));
+    detail.innerHTML = `<h3><span style="font-size:1.6rem">${f.ic}</span>${f.nom}</h3>` +
+      `<div class="tag">${f.tags.map(t => { const [c, l] = t.split(":"); return `<span class="pill ${c}">${l}</span>`; }).join("")}` +
+      (f.fichier ? `<span class="pill p-off">${f.fichier}</span>` : "") + `</div>` +
+      `<p class="muted" style="font-size:.94rem">${f.txt}</p><ul class="clean" style="margin-top:8px">${f.pts.map(p => `<li>${p}</li>`).join("")}</ul>`;
+  }
+  document.querySelectorAll(".comp").forEach(c => c.addEventListener("click", () => afficherFiche(c.dataset.c)));
+  afficherFiche("n8n");
+
+  // ---------- Scénarios animés ----------
+  const J = o => JSON.stringify(o, null, 1).replace(/\n\s*/g, " ");
+  const scenarios = {
+    route: { couleur: "#34d399", etapes: [
+      { w: "w1", c: "nav", t: "Saisie de la demande", d: "« Mon ordinateur portable est bloqué… je dois rendre mon projet demain. »" },
+      { w: "w2", c: "n8n", t: "Gradio → n8n : POST /webhook/routage-em", j: { message: "Mon ordinateur portable est bloqué…", email: "etudiant@emsi.ma" } },
+      { w: "w3", c: "api", t: "n8n normalise, puis appelle l'API", j: { texte: "Mon ordinateur portable est bloqué…" } },
+      { w: "w4", c: "n8n", t: "Prédiction CamemBERT reçue", j: { categorie: "technique", urgence: "elevee", sentiment: "neutre", confiance: 0.72 } },
+      { w: null, c: "n8n", t: "Contrat valide · 0,72 ≥ 0,70 · urgence élevée → P1", d: "Switch → sortie « technique »" },
+      { w: "w5", c: "smtp", t: "Notification e-mail", d: "[P1] DEM-20261212-040416 - demande technique" },
+      { w: "w5b", c: "services", t: "Livrée au Support informatique", d: "le service peut traiter la demande" },
+      { w: "w6", c: "sheets", t: "Ligne ajoutée dans « Historique »", d: "decision = routage_automatique" },
+      { w: "w7", c: "gradio", t: "Réponse du workflow (HTTP 200)", j: { statut: "route", categorie: "technique", priorite: "P1" } },
+      { w: "w8", c: "nav", t: "Carte verte affichée", d: "✅ Demande routée automatiquement → Support informatique", ok: true }
+    ]},
+    faible: { couleur: "#fbbf24", etapes: [
+      { w: "w1", c: "nav", t: "Saisie de la demande", d: "« merci beaucoup pour votre aide, bonne continuation »" },
+      { w: "w2", c: "n8n", t: "Gradio → n8n : POST /webhook/routage-em", j: { message: "merci beaucoup pour votre aide…", email: "anonyme" } },
+      { w: "w3", c: "api", t: "Appel de l'API", j: { texte: "merci beaucoup pour votre aide…" } },
+      { w: "w4", c: "n8n", t: "Prédiction peu sûre", j: { categorie: "autre", sentiment: "positif", confiance: 0.35 } },
+      { w: null, c: "n8n", t: "0,35 < 0,70 : aucun service notifié", d: "branche « faux » du nœud de seuil", warn: true },
+      { w: "w6b", c: "sheets", t: "Ligne ajoutée dans « Validation humaine »", d: "motif = confiance_insuffisante", warn: true },
+      { w: "w7", c: "gradio", t: "Réponse du workflow (HTTP 200)", j: { statut: "en_attente_validation", motif: "confiance_insuffisante" } },
+      { w: "w8", c: "nav", t: "Carte orange affichée", d: "⏳ Un agent traitera la demande manuellement", warn: true }
+    ]},
+    panne: { couleur: "#f87171", etapes: [
+      { w: "w1", c: "nav", t: "Saisie de la demande", d: "« salam, bghit echeancier dyal frais, 3afak »" },
+      { w: "w2", c: "n8n", t: "Gradio → n8n : POST /webhook/routage-em", j: { message: "salam, bghit echeancier…" } },
+      { w: "w3", c: "api", t: "Appel de l'API… aucune réponse", d: "Uvicorn arrêté : connexion refusée, nouvelle tentative 2 s plus tard, nouvel échec", bad: true, crash: true },
+      { w: null, c: "n8n", t: "Sortie d'erreur du nœud HTTP", d: "onError = continueErrorOutput : l'exécution continue", bad: true },
+      { w: "w6b", c: "sheets", t: "Ligne ajoutée dans « Validation humaine »", d: "motif = api_indisponible_timeout_ou_erreur_http", warn: true },
+      { w: "w7", c: "gradio", t: "Réponse du workflow (HTTP 200)", j: { statut: "en_attente_validation", motif: "api_indisponible_timeout_ou_erreur_http" } },
+      { w: "w8", c: "nav", t: "Carte orange : la demande n'est pas perdue", d: "« l'API de classification n'a pas répondu »", warn: true }
+    ]}
+  };
+
+  const packet = document.getElementById("packet");
+  const crash = document.getElementById("crash");
+  const log = document.getElementById("log");
+  let jeton = 0, scCourant = "route";
+
+  function attendre(ms, id) { return new Promise((ok, ko) => setTimeout(() => id === jeton ? ok() : ko(), ms)); }
+  function deplacer(path, couleur, id) {
+    return new Promise((ok, ko) => {
+      const L = path.getTotalLength(), duree = Math.max(650, L * 4.2), t0 = performance.now();
+      packet.setAttribute("fill", couleur); packet.style.color = couleur;
+      function pas(t) {
+        if (id !== jeton) return ko();
+        const p = Math.min(1, (t - t0) / duree), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const pt = path.getPointAtLength(L * e);
+        packet.setAttribute("cx", pt.x); packet.setAttribute("cy", pt.y);
+        p < 1 ? requestAnimationFrame(pas) : ok();
+      }
+      requestAnimationFrame(pas);
+    });
+  }
+  function ajouterLog(i, e) {
+    const div = document.createElement("div");
+    div.className = "ev" + (e.bad ? " badev" : e.warn ? " warnev" : "");
+    div.innerHTML = `<span class="n">${i + 1}</span><div><b>${e.t}</b>` +
+      (e.d ? `<small>${e.d}</small>` : "") + (e.j ? `<pre class="code">${J(e.j)}</pre>` : "") + `</div>`;
+    log.appendChild(div); log.scrollTop = log.scrollHeight;
+  }
+  function reinitialiser() {
+    document.querySelectorAll(".wire").forEach(w => w.classList.remove("lit", "bad"));
+    document.querySelectorAll(".comp").forEach(c => c.classList.remove("hit", "down"));
+    crash.setAttribute("opacity", "0"); log.innerHTML = "";
+    packet.setAttribute("cx", -50); packet.setAttribute("cy", -50);
+  }
+  async function jouer(nom) {
+    const id = ++jeton; scCourant = nom; reinitialiser();
+    const sc = scenarios[nom];
+    try {
+      await attendre(400, id);
+      for (let i = 0; i < sc.etapes.length; i++) {
+        const e = sc.etapes[i];
+        if (e.w) {
+          const p = document.getElementById(e.w);
+          p.classList.add("lit"); if (e.bad) p.classList.add("bad");
+          await deplacer(p, e.bad ? "#f87171" : sc.couleur, id);
+        } else await attendre(500, id);
+        const comp = document.getElementById("c-" + e.c);
+        if (e.crash) { comp.classList.add("down"); crash.setAttribute("opacity", "1"); }
+        else { comp.classList.add("hit"); setTimeout(() => comp.classList.remove("hit"), 1300); }
+        ajouterLog(i, e);
+        await attendre(e.crash ? 1100 : 450, id);
+      }
+    } catch (_) { /* scénario interrompu par un autre */ }
+  }
+  document.querySelectorAll("[data-sc]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-sc]").forEach(x => x.classList.toggle("on", x === b));
+    jouer(b.dataset.sc);
+  }));
+  document.getElementById("replay").addEventListener("click", () => jouer(scCourant));
+
+  // Lancement automatique quand le schéma devient visible
+  const so = new IntersectionObserver(es => { if (es[0].isIntersecting) { jouer("route"); so.disconnect(); } }, { threshold: .35 });
+  so.observe(document.getElementById("svg"));
+})();
+</script>
+</body>
+</html>

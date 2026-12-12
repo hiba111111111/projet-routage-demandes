@@ -14,7 +14,7 @@
         -220
       ],
       "parameters": {
-        "content": "## Routage des demandes etudiantes EMSI\n\nWebhook -> API FastAPI `/classify` -> controle de la reponse -> seuil de confiance (0,70) -> aiguillage par categorie -> notification du service + historique.\n\nConfiance < 0,70, reponse invalide ou API injoignable : file de validation humaine.\n\nPrerequis : API lancee sur http://localhost:8000 et identifiants SMTP / Google Sheets configures.",
+        "content": "## Routage des demandes etudiantes EMSI\n\nWebhook -> API FastAPI `/classify` -> controle de la reponse -> seuil de confiance (0,70) -> aiguillage par categorie -> notification du service + historique.\n\nConfiance < 0,70, reponse invalide ou API injoignable : file de validation humaine.\n\nPrerequis : API lancee sur http://localhost:8001 et identifiants SMTP / Google Sheets configures.",
         "height": 260,
         "width": 420,
         "color": 4
@@ -99,7 +99,7 @@
       "waitBetweenTries": 2000,
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8000/classify",
+        "url": "http://host.docker.internal:8001/classify",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {

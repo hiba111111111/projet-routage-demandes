@@ -8,7 +8,7 @@ Le fichier exporté est [`n8n/workflow.json`](../n8n/workflow.json) :
 | --- | --- |
 | Nom du workflow | `Routage des demandes etudiantes EMSI` |
 | Déclencheur | webhook `POST /webhook/routage-em` |
-| Service appelé | `POST http://host.docker.internal:8000/classify` |
+| Service appelé | `POST http://host.docker.internal:8001/classify` |
 | Seuil de confiance | `0,70` |
 | Nœuds | 17 (dont 1 note explicative, aucun nœud purement décoratif ailleurs) |
 | Sorties possibles | routage automatique, ou file de validation humaine |
@@ -120,7 +120,7 @@ silencieux coûte plus cher à l'école qu'un message en attente pendant une heu
 ### 3.3 `Classification via l'API` — HTTP Request
 
 - **Type** : `n8n-nodes-base.httpRequest` (v4.2).
-- **Rôle** : `POST http://host.docker.internal:8000/classify` avec
+- **Rôle** : `POST http://host.docker.internal:8001/classify` avec
   `{"texte": "<message>"}` en `Content-Type: application/json`.
 - **Paramètres de robustesse** :
   - `timeout: 15000` — au-delà de 15 s, on considère le service indisponible.
@@ -375,11 +375,19 @@ exporté vise donc la configuration de démonstration (n8n dans Docker Desktop,
 API FastAPI sur l'hôte) et appelle :
 
 ```
-http://host.docker.internal:8000/classify
+http://host.docker.internal:8001/classify
 ```
 
 Si n8n est installé sans Docker (option B, npm), remplacer cette URL par
-`http://localhost:8000/classify`.
+`http://localhost:8001/classify`.
+
+**Pourquoi le port 8001 ?** Sur la machine de démonstration, le port 8000 est
+déjà occupé par un autre conteneur Docker ; Uvicorn échoue alors avec
+`[Errno 10048] error while attempting to bind on address ('127.0.0.1', 8000)`.
+L'API est donc lancée sur `--port 8001`, et le nœud `Classification via l'API`
+pointe vers ce port. Si l'on change de port, il faut modifier les deux à la fois :
+un nœud HTTP qui vise le mauvais port reçoit une erreur (404 ou connexion
+refusée) et la demande part en file de validation humaine.
 
 Sous Linux sans Docker Desktop, utiliser l'adresse IP du pont Docker
 (`ip addr show docker0`) ou ajouter `--add-host=host.docker.internal:host-gateway`
@@ -391,10 +399,10 @@ sur un même réseau Docker et appeler le service par son nom.
 1. Lancer l'API depuis la racine du projet :
 
 ```bash
-.venv/Scripts/python -m uvicorn api.main:app --port 8000
+.venv/Scripts/python -m uvicorn api.main:app --port 8001
 ```
 
-2. Vérifier qu'elle répond : `curl http://localhost:8000/health` doit renvoyer
+2. Vérifier qu'elle répond : `curl http://localhost:8001/health` doit renvoyer
    `"statut": "ok"`.
 3. Dans n8n, ouvrir le workflow et cliquer sur **Listen for test event** sur le
    nœud Webhook, puis envoyer une demande :
@@ -443,8 +451,11 @@ curl -X POST http://localhost:5678/webhook-test/routage-em \
 - **Idempotence non garantie.** Renvoyer deux fois le même message crée deux
   lignes. Une clé d'idempotence transmise par le formulaire serait nécessaire en
   production.
-- **Le fichier n'a pas été exécuté dans une instance n8n** lors de sa rédaction :
-  sa structure (nœuds, connexions, expressions) suit le format d'export n8n et a
-  été vérifiée syntaxiquement, mais l'import réel reste à faire lors de la
-  démonstration. Les noms de paramètres peuvent varier légèrement selon la
-  version de n8n ; n8n signale alors le champ inconnu sans bloquer l'import.
+- **Identifiants propres à chaque instance.** Le workflow a été importé et
+  exécuté de bout en bout dans n8n (Docker Desktop, n8n 2.x) : routage
+  automatique, e-mail au service, ligne dans `Historique` et réponse `route`
+  affichée par Gradio. Le fichier versionné ne contient en revanche ni les
+  identifiants SMTP / Google Sheets, ni l'identifiant réel du classeur
+  (`ID_GOOGLE_SHEET_HISTORIQUE`) : ils sont à reconfigurer après chaque import.
+  Un identifiant Google OAuth2 en mode « test » expire au bout de 7 jours ; il
+  suffit alors de cliquer sur **Sign in with Google** dans l'identifiant n8n.
