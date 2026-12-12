@@ -385,6 +385,41 @@ pre.code{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:1
   </div>
 </section>
 
+<!-- 8 bis. Confiance -->
+<section class="slide">
+  <div class="kicker r">Étape 3 · Notebook 03 · Confiance</div>
+  <h2 class="r" style="--i:1">Le seuil de 0,70 filtre <span class="grad">toutes les erreurs</span></h2>
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <div class="grid g2">
+        <div class="card stat r" style="--i:2;border-color:rgba(52,211,153,.5)"><div class="big" style="color:var(--ok)"><span class="count" data-to="51">0</span> / 75</div><div class="lab">confiance ≥ 0,70 : routage automatique, <b style="color:var(--ok)">100 % correct</b>, 0 erreur</div></div>
+        <div class="card stat r" style="--i:3;border-color:rgba(251,191,36,.5)"><div class="big" style="color:var(--warn)"><span class="count" data-to="24">0</span> / 75</div><div class="lab">confiance &lt; 0,70 : validation humaine, 75 % correct, <b style="color:var(--warn)">les 6 erreurs</b></div></div>
+      </div>
+      <div class="card r" style="--i:4;margin-top:16px">
+        <h3>Ce que montre le notebook</h3>
+        <ul class="clean">
+          <li>Le modèle est rechargé comme dans l'API : les métriques recalculées (0,920 / 0,876) sont identiques aux rapports</li>
+          <li>Confiance sur le test : de 0,33 à 0,78, moyenne 0,67</li>
+          <li>Les 6 erreurs concernent des messages vagues ou en darija, dont 3 « autre »</li>
+          <li>Le notebook ne fait que lire : pas de réentraînement, aucun fichier écrit</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card r" style="--i:5">
+      <h3>Confiance moyenne par catégorie prédite</h3>
+      <div class="bars" style="margin-top:12px">
+        <div class="bar"><span class="lbl">administratif</span><div class="track"><div class="fill" style="--w:76.9%;background:var(--adm)"></div></div><span class="val">0,769</span></div>
+        <div class="bar"><span class="lbl">pédagogique</span><div class="track"><div class="fill" style="--w:68.9%;background:var(--ped)"></div></div><span class="val">0,689</span></div>
+        <div class="bar"><span class="lbl">technique</span><div class="track"><div class="fill" style="--w:68.8%;background:var(--tec)"></div></div><span class="val">0,688</span></div>
+        <div class="bar"><span class="lbl">financier</span><div class="track"><div class="fill" style="--w:58.5%;background:var(--fin)"></div></div><span class="val">0,585</span></div>
+        <div class="bar"><span class="lbl">autre</span><div class="track"><div class="fill" style="--w:40.1%;background:var(--bad)"></div></div><span class="val">0,401</span></div>
+      </div>
+      <p class="muted" style="font-size:.86rem;margin-top:14px">Seuil n8n : <b style="color:var(--txt)">0,70</b>. Les messages « autre » et une partie des messages financiers
+        restent sous le seuil : ils partent en validation humaine plutôt que d'être mal routés. Le seuil est prudent mais sûr.</p>
+    </div>
+  </div>
+</section>
+
 <!-- 9. LLM -->
 <section class="slide">
   <div class="kicker r">Étape 4 · Prompting</div>
@@ -606,7 +641,7 @@ pre.code{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:1
       <div class="card tool"><div class="ti">⚡</div><div><b>FastAPI · Uvicorn</b><small>API REST, Swagger /docs</small></div></div>
       <div class="card tool" style="margin-top:8px"><div class="ti">🖥️</div><div><b>Gradio</b><small>interface de démonstration</small></div></div>
       <div class="card tool" style="margin-top:8px"><div class="ti">📡</div><div><b>requests</b><small>appel au webhook n8n</small></div></div>
-      <div class="card tool" style="margin-top:8px"><div class="ti">📓</div><div><b>Jupyter</b><small>4 notebooks d'analyse</small></div></div>
+      <div class="card tool" style="margin-top:8px"><div class="ti">📓</div><div><b>Jupyter</b><small>5 notebooks d'analyse</small></div></div>
     </div>
     <div class="r" style="--i:5">
       <div class="cat">Automatisation &amp; outillage</div>
@@ -660,7 +695,7 @@ python src/comparer_approches.py <span class="c"># étape 5</span></pre>
         <li>Le test ne compte que 75 messages, dont 6 « autre » : un seul message fait bouger le F1 de plusieurs points</li>
         <li>Le <b>LLM n'est pas mesuré</b> : seul le simulateur a été évalué</li>
         <li>Urgence et sentiment sont estimés par des heuristiques, pas par un modèle entraîné</li>
-        <li>Le seuil de 0,70 est fixé, pas calibré ; l'idempotence n'est pas garantie</li>
+        <li>Le seuil de 0,70 est vérifié sur 75 messages de test (0 erreur au-dessus), mais pas encore calibré sur de vrais messages ; l'idempotence n'est pas garantie</li>
       </ul>
     </div>
     <div class="card r" style="--i:3">
