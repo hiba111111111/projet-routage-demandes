@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routage des demandes étudiantes · Guide de présentation et justification des choix</title>
+<style>
+:root{
+  --bg:#0b1220; --bg2:#0f1a2e; --panel:rgba(255,255,255,.045); --line:rgba(255,255,255,.1);
+  --txt:#e8eef8; --muted:#9fb3cf; --accent:#38bdf8; --accent2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 700px at 10% -10%,#16264a 0%,transparent 60%),
+  radial-gradient(900px 600px at 110% 10%,#2a1b4d 0%,transparent 55%),var(--bg);color:var(--txt);line-height:1.6}
+code{font-family:Consolas,"Cascadia Code",monospace;font-size:.88em;background:rgba(56,189,248,.1);color:#7dd3fc;padding:1px 6px;border-radius:5px}
+b{color:#fff}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.muted{color:var(--muted)}
+
+/* barre de progression + nav */
+#prog{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:50}
+nav{position:sticky;top:0;z-index:40;background:rgba(11,18,32,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;align-items:center;height:56px;overflow-x:auto}
+nav .brand{font-weight:800;margin-right:14px;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:.9rem;padding:6px 12px;border-radius:999px;white-space:nowrap;transition:.2s}
+nav a:hover,nav a.on{color:#fff;background:rgba(56,189,248,.15)}
+
+/* hero */
+header{padding:90px 0 60px;text-align:center}
+header .kicker{color:var(--accent);letter-spacing:.16em;text-transform:uppercase;font-weight:700;font-size:.85rem}
+header h1{font-size:clamp(2rem,4.6vw,3.4rem);line-height:1.15;margin:14px 0 18px}
+header p{max-width:760px;margin:0 auto;color:var(--muted);font-size:1.08rem}
+.chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.chip{border:1px solid var(--line);background:var(--panel);padding:8px 16px;border-radius:999px;font-size:.9rem}
+.chip b{color:var(--accent)}
+
+section{padding:56px 0}
+h2{font-size:clamp(1.6rem,3vw,2.3rem);margin-bottom:8px}
+.lead{color:var(--muted);max-width:820px;margin-bottom:28px}
+.kick{color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem}
+
+/* apparition */
+.rv{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+.rv.in{opacity:1;transform:none}
+
+/* principe */
+.principe{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:900px){.principe{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-3px);border-color:rgba(56,189,248,.45)}
+.card h3{font-size:1.05rem;margin-bottom:6px}
+.card .ic{font-size:1.6rem;display:block;margin-bottom:6px}
+
+/* slides */
+.timeline{position:relative;padding-left:34px}
+.timeline:before{content:"";position:absolute;left:13px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent2))}
+.sl{position:relative;margin-bottom:14px}
+.sl .num{position:absolute;left:-34px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--bg2);border:2px solid var(--accent);
+  display:grid;place-items:center;font-size:.78rem;font-weight:800}
+.sl .head{display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line);transition:.2s}
+.sl .head:hover{border-color:rgba(56,189,248,.45)}
+.sl .head .t{flex:1}
+.sl .head small{color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.72rem;display:block}
+.sl .head .dur{color:var(--muted);font-size:.82rem;white-space:nowrap}
+.sl .head .chev{transition:transform .3s;color:var(--muted)}
+.sl.open .head .chev{transform:rotate(90deg)}
+.sl .body{max-height:0;overflow:hidden;transition:max-height .45s ease}
+.sl .inner{padding:14px 18px 6px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.sl .inner{grid-template-columns:1fr}}
+.say{border-left:3px solid var(--accent);padding:10px 14px;background:rgba(56,189,248,.06);border-radius:0 10px 10px 0;font-style:italic}
+.lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;margin-bottom:4px}
+.key{border-left:3px solid var(--ok);padding:10px 14px;background:rgba(52,211,153,.06);border-radius:0 10px 10px 0}
+.tips{margin-top:8px;font-size:.9rem;color:var(--muted)}
+.tools{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+button.b{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:8px 16px;border-radius:999px;cursor:pointer;font-size:.88rem;transition:.2s}
+button.b:hover,button.b.on{background:rgba(56,189,248,.18);border-color:rgba(56,189,248,.6)}
+
+/* choix */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.search{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:999px;font-size:.95rem;margin-bottom:18px}
+.search:focus{outline:none;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.ch{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;transition:transform .25s,border-color .25s,opacity .3s}
+.ch:hover{transform:translateY(-3px);border-color:rgba(167,139,250,.5)}
+.ch .dom{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 10px;border-radius:999px;display:inline-block;margin-bottom:8px}
+.ch h3{font-size:1.06rem;margin-bottom:10px}
+.ch .row{display:grid;grid-template-columns:92px 1fr;gap:10px;margin-bottom:8px;font-size:.93rem}
+.ch .row .k{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding-top:3px}
+.ch .row.q .v{color:#fde68a}
+.ch .proof{display:inline-block;margin-top:2px;font-size:.8rem;color:var(--ok);border:1px solid rgba(52,211,153,.35);border-radius:8px;padding:2px 8px}
+.hidden{display:none}
+.count{color:var(--muted);font-size:.9rem;margin-bottom:12px}
+
+/* phrases clés */
+.quotes{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+@media(max-width:900px){.quotes{grid-template-columns:1fr}}
+.qt{padding:18px 22px;border-radius:16px;background:linear-gradient(135deg,rgba(56,189,248,.1),rgba(167,139,250,.08));border:1px solid var(--line);font-size:1.02rem}
+.qt span{display:block;font-size:.78rem;color:var(--muted);margin-top:8px;text-transform:uppercase;letter-spacing:.08em}
+
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
+footer{padding:40px 0 60px;text-align:center;color:var(--muted);font-size:.88rem}
+@media print{nav,#prog,.tools,.filters,.search{display:none}.rv{opacity:1;transform:none}.sl .body{max-height:none!important}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<nav><div class="wrap">
+  <span class="brand">🎓 <span class="grad">Guide de soutenance</span></span>
+  <a href="#fil">Fil rouge</a>
+  <a href="#diapos">La présentation, diapo par diapo</a>
+  <a href="#choix">Justification des choix</a>
+  <a href="#limites">Limites assumées</a>
+  <a href="#cles">Phrases clés</a>
+</div></nav>
+
+<header class="wrap">
+  <div class="kicker rv">Projet IA générative textuelle · Semestre 9 · EMSI</div>
+  <h1 class="rv">Expliquer la présentation<br>et <span class="grad">justifier chaque choix</span></h1>
+  <p class="rv">Ce document accompagne <code>presentation_projet.html</code>. Il donne, pour chacune des 20 diapositives, ce qu'il faut dire
+    et le message à faire passer. Il justifie ensuite chaque décision du projet : le choix, la raison, l'alternative écartée
+    et la réponse à préparer si le jury pose la question.</p>
+  <div class="chips rv">
+    <div class="chip"><b>20</b> diapositives</div>
+    <div class="chip"><b id="nbChoix">0</b> choix justifiés</div>
+    <div class="chip">≈ <b>15 min</b> d'oral + démo</div>
+  </div>
+</header>
+
+<!-- ============ FIL ROUGE ============ -->
+<section id="fil"><div class="wrap">
+  <div class="kick rv">Avant tout</div>
+  <h2 class="rv">Le fil rouge à garder en tête</h2>
+  <p class="lead rv">Toutes les décisions du projet découlent d'une seule idée. Si vous perdez le fil pendant l'oral, revenez-y :
+    <b>un routage sous supervision</b>. Une erreur de routage silencieuse coûte plus cher qu'un message mis en attente.</p>
+  <div class="principe">
+    <div class="card rv"><span class="ic">🎯</span><h3>1. Mesurer honnêtement</h3>
+      <p class="muted">Un seul jeu de test, jamais vu pendant les réglages. La même métrique (F1-macro) pour les trois approches.
+        Les chiffres du LLM simulé sont présentés comme tels.</p></div>
+    <div class="card rv"><span class="ic">🤖</span><h3>2. Automatiser seulement les cas nets</h3>
+      <p class="muted">Le modèle ne décide que s'il est assez sûr de lui (seuil de 0,70). Le notebook 03 montre qu'au-dessus du seuil,
+        les 51 messages de test concernés sont tous bien classés.</p></div>
+    <div class="card rv"><span class="ic">👤</span><h3>3. Ne jamais perdre une demande</h3>
+      <p class="muted">Confiance basse, réponse invalide ou API en panne : la demande part en file humaine avec son motif.
+        Chaque décision est tracée dans Google Sheets.</p></div>
+  </div>
+</div></section>
+
+<!-- ============ DIAPOS ============ -->
+<section id="diapos"><div class="wrap">
+  <div class="kick rv">Partie 1</div>
+  <h2 class="rv">La présentation, diapo par diapo</h2>
+  <p class="lead rv">Cliquez sur une diapositive pour voir ce qu'elle montre, une proposition de texte à dire et le message à faire retenir.
+    Les durées sont indicatives, pour un oral d'environ 15 minutes sans compter la démonstration.</p>
+  <div class="tools rv">
+    <button class="b" id="tout">Tout ouvrir</button>
+    <button class="b" id="rien">Tout fermer</button>
+  </div>
+  <div class="timeline" id="slides"></div>
+</div></section>
+
+<!-- ============ CHOIX ============ -->
+<section id="choix"><div class="wrap">
+  <div class="kick rv">Partie 2</div>
+  <h2 class="rv">La justification de chaque choix</h2>
+  <p class="lead rv">Chaque carte suit la même structure : <b>Choix</b>, ce qui a été décidé ; <b>Pourquoi</b>, la raison, avec un chiffre
+    quand il existe ; <b>Écarté</b>, l'alternative qu'on n'a pas retenue ; <b style="color:#fde68a">Si on demande</b>, la réponse courte à donner au jury.</p>
+  <input class="search rv" id="q" type="search" placeholder="🔎 Rechercher un choix (ex. seuil, F1, Docker, darija…)">
+  <div class="filters rv" id="filters"></div>
+  <div class="count" id="count"></div>
+  <div class="grid" id="cards"></div>
+</div></section>
+
+<!-- ============ LIMITES ============ -->
+<section id="limites"><div class="wrap">
+  <div class="kick rv">Recul critique</div>
+  <h2 class="rv">Les limites : les dire avant qu'on les dise</h2>
+  <p class="lead rv">Un jury apprécie qu'on connaisse les faiblesses de son propre travail. Pour chaque limite, ayez la réponse prête :
+    pourquoi elle existe, et ce qui la corrigerait.</p>
+  <div class="card rv" style="padding:6px 10px">
+  <table>
+    <tr><th>Limite</th><th>Pourquoi elle existe</th><th>Ce qui la corrigerait</th></tr>
+    <tr><td><b>Corpus synthétique</b></td><td>Aucun accès à de vrais messages d'étudiants (confidentialité, données personnelles).</td><td>Valider sur un échantillon réel anonymisé ; la feuille « Historique » le constitue au fil de l'usage.</td></tr>
+    <tr><td><b>Test de 75 messages</b></td><td>15 % de 500. La classe « autre » n'a que 6 messages : un message vaut environ 17 points de rappel.</td><td>Plus de données, ou une validation croisée pour donner un intervalle de confiance.</td></tr>
+    <tr><td><b>LLM non mesuré</b></td><td>Pas de clé d'API pendant le projet : seul le simulateur a été évalué.</td><td><code>python src/evaluate_llm.py --backend api</code> avec une clé ; tout le reste de la chaîne est prêt.</td></tr>
+    <tr><td><b>Urgence et sentiment heuristiques</b></td><td>Priorité donnée à la catégorie, qui décide du service. Les heuristiques sont explicables et suffisent pour trier P1/P2/P3.</td><td>Entraîner deux têtes de classification supplémentaires : les étiquettes existent déjà dans le corpus.</td></tr>
+    <tr><td><b>Seuil non calibré sur du réel</b></td><td>Vérifié sur le test (0 erreur au-dessus de 0,70), mais sans historique réel.</td><td>Courbe précision / couverture à partir de l'historique, après quelques semaines.</td></tr>
+    <tr><td><b>Classe « autre » faible</b></td><td>Minoritaire (8 % du corpus) et hétérogène par définition.</td><td>C'est voulu : ces messages vont en file humaine, ce qui est leur bonne destination.</td></tr>
+    <tr><td><b>Pas d'idempotence</b></td><td>Renvoyer deux fois le même message crée deux lignes.</td><td>Une clé d'idempotence transmise par le formulaire.</td></tr>
+    <tr><td><b>Pas d'accusé de réception</b></td><td>Le workflow notifie les services, pas l'étudiant.</td><td>Un nœud e-mail de plus vers l'étudiant.</td></tr>
+  </table>
+  </div>
+</div></section>
+
+<!-- ============ PHRASES CLES ============ -->
+<section id="cles"><div class="wrap">
+  <div class="kick rv">À retenir</div>
+  <h2 class="rv">Huit phrases clés pour l'oral</h2>
+  <p class="lead rv">Si vous ne devez retenir que quelques phrases, ce sont celles-ci. Elles répondent à la majorité des questions possibles.</p>
+  <div class="quotes">
+    <div class="qt rv">« La machine traite les cas nets, l'humain garde la main sur les cas ambigus, et chaque décision est tracée. »<span>Le principe du projet</span></div>
+    <div class="qt rv">« Au-dessus de 0,70, nos 51 messages de test sont tous bien classés ; les 6 erreurs sont toutes en dessous. »<span>Le seuil</span></div>
+    <div class="qt rv">« On a choisi le F1-macro parce que la classe « autre » ne fait que 8 % du corpus : l'accuracy la masquerait. »<span>La métrique</span></div>
+    <div class="qt rv">« CamemBERT gagne 0,085 de F1-macro sur la baseline, et double le F1 de la classe « autre ». »<span>Le modèle</span></div>
+    <div class="qt rv">« Le jeu de test n'a été utilisé qu'une fois, à la fin : tous les réglages ont été faits sur la validation. »<span>La rigueur</span></div>
+    <div class="qt rv">« Les scores du LLM viennent d'un simulateur : ils valident la chaîne, pas un vrai modèle. »<span>L'honnêteté</span></div>
+    <div class="qt rv">« L'urgence fixe la priorité, jamais le service : seule la catégorie décide du destinataire. »<span>La décision</span></div>
+    <div class="qt rv">« Si l'API tombe, aucune demande n'est perdue : n8n l'envoie en file humaine avec le motif api_indisponible. »<span>La robustesse</span></div>
+  </div>
+</div></section>
+
+<footer class="wrap">Document d'accompagnement de <code>docs/presentation_projet.html</code> et <code>docs/architecture_projet.html</code>.
+  Chiffres issus de <code>reports/</code> et du notebook <code>notebooks/03_camembert.ipynb</code>.</footer>
+
+<script>
+/* ===================== Diapositives ===================== */
+const SLIDES = [
+ {k:"Ouverture", t:"Routage automatique des demandes étudiantes", d:"30 s",
+  montre:"Le titre, la promesse du projet et les cinq briques techniques : NLP supervisé, CamemBERT, FastAPI, n8n, Gradio.",
+  dire:"Notre projet classe automatiquement chaque message envoyé par un étudiant (catégorie, urgence, sentiment) et l'envoie au bon service de l'EMSI. Nous allons vous montrer la démarche, les résultats, puis la chaîne complète en fonctionnement.",
+  cle:"Annoncer d'emblée qu'il y a une démo qui fonctionne de bout en bout."},
+ {k:"Le problème", t:"Une boîte partagée, des centaines de messages, un tri manuel", d:"1 min",
+  montre:"Les trois constats : messages hétérogènes (dont darija et arabizi), tri lent, objectif de routage. Le principe directeur en bas.",
+  dire:"Aujourd'hui, quelqu'un lit chaque message, le comprend et le transfère. Les messages sont très variés : français formel, SMS abrégés, darija. Notre objectif n'est pas de tout automatiser, mais d'automatiser les cas nets et de laisser les cas douteux à un humain.",
+  cle:"Le principe « routage sous supervision » : une erreur silencieuse coûte plus cher qu'une attente. Toute la suite en découle."},
+ {k:"Cadrage", t:"5 catégories, 5 services destinataires", d:"1 min",
+  montre:"La taxonomie (administratif, pédagogique, technique, financier, autre), le service associé, les définitions d'urgence et de sentiment, les règles d'arbitrage.",
+  dire:"Avant toute modélisation, nous avons fixé une taxonomie liée à l'organisation réelle : une catégorie correspond à un service. « Autre » n'est pas une poubelle, c'est la file de tri humain. L'urgence dépend du temps et du blocage, jamais du ton.",
+  cle:"Le cadrage vient avant les modèles : il rend les étiquettes cohérentes et les erreurs interprétables."},
+ {k:"Architecture", t:"Le parcours d'une demande, de bout en bout", d:"1 min",
+  montre:"La chaîne Étudiant → Gradio → n8n → API CamemBERT → décision → e-mail + Google Sheets, et les trois rôles : modèle, orchestration, supervision.",
+  dire:"Chaque brique a une seule responsabilité. Le modèle prédit, n8n décide et notifie, l'humain reprend les cas incertains. Si on remplace le modèle demain, rien d'autre ne change, parce que le contrat JSON entre l'API et n8n reste le même.",
+  cle:"Séparation des responsabilités : prédire, décider, superviser."},
+ {k:"Démarche", t:"Un projet en 7 étapes", d:"30 s",
+  montre:"Les étapes : données, baseline, CamemBERT, LLM, comparaison, API, automatisation.",
+  dire:"Nous avons suivi une démarche progressive : d'abord un point de référence simple, puis des approches plus lourdes, toutes comparées sur le même jeu de test, et seulement ensuite la mise en service.",
+  cle:"On ne choisit un modèle complexe qu'après avoir mesuré ce que donne un modèle simple."},
+ {k:"Étape 1 · Données", t:"Un corpus synthétique réaliste de 500 messages", d:"1 min 30",
+  montre:"La répartition par classe, le découpage 70/15/15, la part de darija, et des exemples bruités.",
+  dire:"Nous n'avions pas accès à de vrais messages d'étudiants, pour des raisons de confidentialité. Nous avons donc généré un corpus réaliste : déséquilibré comme dans la réalité, bruité (fautes, abréviations, darija) et anonymisé. Le découpage est stratifié, avec une graine fixe pour que tout soit reproductible.",
+  cle:"Le synthétique est une contrainte assumée, rendu réaliste volontairement. Il faut le dire avant que le jury le demande."},
+ {k:"Étape 2 · Baseline", t:"TF-IDF + modèles linéaires", d:"1 min",
+  montre:"Le pipeline TF-IDF → LinearSVC, la recherche de C, et le F1 par classe (0,286 pour « autre »).",
+  dire:"La baseline est rapide et explicable. Elle atteint déjà 0,893 d'accuracy, mais seulement 0,286 de F1 sur « autre ». C'est pour cela qu'on regarde le F1-macro : l'accuracy cache la faiblesse sur les petites classes.",
+  cle:"La baseline donne la barre à dépasser et montre où est la difficulté : la classe « autre »."},
+ {k:"Étape 3 · CamemBERT", t:"Fine-tuning de camembert-base", d:"1 min 30",
+  montre:"La courbe de F1 de validation par époque, l'arrêt à l'époque 4, les scores de test et la configuration.",
+  dire:"CamemBERT est un modèle pré-entraîné sur du français : il comprend déjà la langue, on lui apprend seulement nos 5 catégories. L'arrêt anticipé a gardé l'époque 4, la meilleure en validation. Résultat sur le test : 0,920 d'accuracy et 0,876 de F1-macro, et le F1 de « autre » passe de 0,286 à 0,600.",
+  cle:"Gain net sur la classe difficile, avec un entraînement de 20 minutes sur un simple CPU."},
+ {k:"Étape 3 · Confiance", t:"Le seuil de 0,70 filtre toutes les erreurs", d:"1 min",
+  montre:"51 messages sur 75 au-dessus du seuil, tous corrects ; 24 en dessous, qui contiennent les 6 erreurs ; la confiance moyenne par classe.",
+  dire:"Le notebook 03 vérifie le seuil utilisé par n8n. Sur le test, tout ce qui dépasse 0,70 est bien classé. Les 6 erreurs du modèle sont toutes en dessous, donc elles seraient parties en validation humaine. Le système automatise environ deux tiers des demandes sans erreur.",
+  cle:"C'est la preuve chiffrée que le seuil est sûr. Diapositive à ne pas survoler."},
+ {k:"Étape 4 · LLM", t:"Un LLM sans entraînement, mais avec un contrat strict", d:"1 min",
+  montre:"Les prompts zero-shot et few-shot, la validation en 4 étages, le schéma Pydantic, l'encadré d'honnêteté.",
+  dire:"Troisième approche : un LLM guidé par un prompt, sans entraînement. Comme un LLM peut répondre n'importe quoi, nous imposons un contrat Pydantic strict, avec une relance si le format est faux. Sans clé d'API, nous avons évalué un simulateur : il valide la chaîne, mais ses scores ne mesurent pas un vrai LLM.",
+  cle:"Être transparent sur le simulateur renforce la crédibilité de tous les autres chiffres."},
+ {k:"Étape 5 · Comparaison", t:"Mêmes 75 messages de test, mêmes métriques", d:"1 min",
+  montre:"Le F1-macro des trois approches, le tableau accuracy, erreurs, latence et coût, et le choix final.",
+  dire:"Les trois approches sont jugées sur exactement les mêmes messages. CamemBERT a le meilleur F1-macro, une latence de 41 ms acceptable, un coût quasi nul et tourne en local. C'est donc lui que sert l'API.",
+  cle:"Le choix est multicritère : qualité, latence, coût, confidentialité."},
+ {k:"Étape 5 · Matrices", t:"Matrices de confusion côte à côte", d:"30 s",
+  montre:"Les trois matrices de confusion (lignes : réel, colonnes : prédit).",
+  dire:"La diagonale montre les bonnes réponses. Les erreurs de CamemBERT touchent des classes voisines (administratif et pédagogique) ou la classe « autre », jamais des confusions absurdes.",
+  cle:"Les erreurs sont explicables, donc maîtrisables."},
+ {k:"Étape 5 · Erreurs", t:"Où et pourquoi les modèles se trompent", d:"1 min",
+  montre:"Les trois familles d'erreurs : classe « autre », frontière administratif / pédagogique, messages dégradés.",
+  dire:"Nous avons regardé les erreurs une par une. « bsr passer en td1 svp » ressemble à une démarche d'inscription mais c'est un changement de groupe. « Salut, echeanncier S6? » est trop court et mal écrit pour donner un signal. Ces cas sont réellement ambigus, même pour un humain.",
+  cle:"L'analyse d'erreurs justifie la file humaine : certains messages ne peuvent pas être routés automatiquement avec certitude."},
+ {k:"Étape 6 · API", t:"Une API FastAPI qui expose le modèle", d:"1 min",
+  montre:"Les endpoints /health, /classify, /docs, les choix de robustesse et un exemple de requête et de réponse.",
+  dire:"L'API charge le modèle une seule fois au démarrage et répond en JSON typé. Si le modèle est absent, elle démarre quand même en mode dégradé et le dit. Elle tourne sur le port 8001, car le 8000 était déjà utilisé sur la machine.",
+  cle:"Le contrat de réponse est fixe : n8n peut toujours le vérifier."},
+ {k:"Étape 7 · n8n", t:"Le workflow n8n : décider, notifier, tracer", d:"1 min 30",
+  montre:"Les étapes du workflow, le tableau des motifs de validation humaine et les principes de robustesse.",
+  dire:"n8n est le chef d'orchestre. Il appelle l'API, vérifie la réponse, applique le seuil, envoie l'e-mail au bon service et trace tout dans Google Sheets. Trois cas partent en file humaine, chacun avec son motif : API indisponible, réponse invalide, confiance insuffisante.",
+  cle:"Aucune perte silencieuse : chaque demande finit routée ou en file, toujours tracée."},
+ {k:"Étape 7 · Gradio", t:"L'interface Gradio, en direct", d:"30 s",
+  montre:"La carte de décision et les trois couleurs : vert (routé), orange (validation humaine), rouge (problème technique).",
+  dire:"L'interface ne classe rien elle-même : elle passe par n8n et affiche la vraie décision du workflow. Ce que vous voyez à l'écran est donc exactement ce que la chaîne a décidé.",
+  cle:"L'interface montre la vraie décision du système, pas une simulation."},
+ {k:"Outils", t:"La boîte à outils du projet", d:"30 s",
+  montre:"Les technologies, regroupées par rôle : données et ML, deep learning et LLM, service, automatisation.",
+  dire:"Chaque outil a un rôle précis. Tout est en Python, sauf l'orchestration, faite avec n8n, un outil low-code qu'un service non développeur peut relire et modifier.",
+  cle:"Ne pas réciter la liste : dire pour chaque groupe pourquoi il est là (voir la partie 2)."},
+ {k:"Démonstration", t:"Lancer le projet en 3 terminaux", d:"3 à 5 min",
+  montre:"Les commandes de lancement : API sur 8001, n8n dans Docker, Gradio sur 7860, et la reproduction des résultats.",
+  dire:"Nous lançons l'API, n8n et l'interface. Premier test : un message wifi urgent, routé vers l'informatique en P1. Deuxième test : « merci beaucoup », envoyé en validation humaine. Troisième test : on arrête l'API, et la demande est mise en file avec le motif api_indisponible.",
+  cle:"Montrer les trois issues : routé, file humaine, panne. Vérifier la veille que l'identifiant Google Sheets n'a pas expiré (7 jours)."},
+ {k:"Recul critique", t:"Limites et perspectives", d:"1 min",
+  montre:"Les limites assumées et les perspectives d'amélioration.",
+  dire:"Nous connaissons les limites : corpus synthétique, petit jeu de test, LLM non mesuré, heuristiques pour l'urgence. La file humaine n'est pas seulement une sécurité : ses corrections serviront à réentraîner le modèle et à calibrer le seuil.",
+  cle:"Transformer les limites en feuille de route : la boucle d'amélioration."},
+ {k:"Conclusion", t:"Du message brut au bon service, automatiquement", d:"30 s",
+  montre:"Les quatre chiffres clés et la phrase de conclusion.",
+  dire:"500 messages annotés, trois approches comparées, 0,876 de F1-macro et une chaîne complète qui fonctionne. La machine traite les cas nets, l'humain garde la main sur les cas ambigus, et chaque décision est tracée. Merci.",
+  cle:"Finir sur la phrase-principe, puis se taire et attendre les questions."}
+];
+
+const box = document.getElementById("slides");
+SLIDES.forEach((s,i)=>{
+  const el = document.createElement("div");
+  el.className = "sl rv";
+  el.innerHTML = `<div class="num">${i+1}</div>
+    <div class="head"><div class="t"><small>${s.k}</small><b>${s.t}</b></div><span class="dur">⏱ ${s.d}</span><span class="chev">▶</span></div>
+    <div class="body"><div class="inner">
+      <div><div class="lbl">Ce que montre la diapositive</div><p class="muted">${s.montre}</p>
+        <div class="lbl" style="margin-top:12px">Message à faire retenir</div><div class="key">${s.cle}</div></div>
+      <div><div class="lbl">Ce qu'on peut dire</div><div class="say">« ${s.dire} »</div></div>
+    </div></div>`;
+  el.querySelector(".head").onclick = ()=>basculer(el);
+  box.appendChild(el);
+});
+function basculer(el, force){
+  const ouvrir = force===undefined ? !el.classList.contains("open") : force;
+  el.classList.toggle("open", ouvrir);
+  const b = el.querySelector(".body");
+  b.style.maxHeight = ouvrir ? b.scrollHeight + 40 + "px" : 0;
+}
+document.getElementById("tout").onclick = ()=>document.querySelectorAll(".sl").forEach(e=>basculer(e,true));
+document.getElementById("rien").onclick = ()=>document.querySelectorAll(".sl").forEach(e=>basculer(e,false));
+
+/* ===================== Choix ===================== */
+const DOM = {
+  cadrage:{n:"Cadrage & données", c:"#38bdf8"},
+  baseline:{n:"Baseline", c:"#60a5fa"},
+  camembert:{n:"CamemBERT", c:"#34d399"},
+  llm:{n:"LLM", c:"#fbbf24"},
+  eval:{n:"Évaluation & choix", c:"#f472b6"},
+  api:{n:"API", c:"#a78bfa"},
+  n8n:{n:"n8n & décision", c:"#fb923c"},
+  ui:{n:"Interface", c:"#2dd4bf"},
+  methode:{n:"Méthode & outils", c:"#94a3b8"}
+};
+const CHOIX = [
+ // ---------- Cadrage & données
+ {d:"cadrage", t:"Une catégorie = un service destinataire",
+  c:"Quatre catégories métier (administratif, pédagogique, technique, financier) plus « autre ».",
+  p:"Le but est de router : la taxonomie doit correspondre à l'organisation réelle de l'école. Ainsi, une prédiction se traduit directement en destinataire, sans table de correspondance ambiguë.",
+  e:"Une taxonomie fine par sujet (attestation, wifi, notes…) : plus de classes, moins d'exemples par classe, et il faudrait de toute façon la regrouper par service.",
+  q:"Le nombre de catégories est guidé par le nombre de services, pas par le contenu des messages."},
+ {d:"cadrage", t:"Une classe « autre » de repli",
+  c:"Les messages vagues, multi-services ou hors périmètre sont classés « autre », qui part en tri humain.",
+  p:"Forcer chaque message dans un service produirait des erreurs silencieuses. « Autre » donne au modèle une manière de dire « ce n'est pas pour un service précis ».",
+  e:"Pas de classe de repli : le modèle enverrait un remerciement ou une candidature spontanée à un service au hasard.",
+  q:"« Autre » est la classe la plus difficile (F1 0,600), mais son traitement est sûr : elle va toujours chez un humain."},
+ {d:"cadrage", t:"Annoter l'intention principale, pas le sujet",
+  c:"Règle d'arbitrage : on étiquette ce que l'étudiant veut obtenir. Stage et PFE vont en administratif. En cas de doute réel : « autre ».",
+  p:"Un message peut citer plusieurs sujets (« je n'ai pas payé, je ne peux pas accéder à la plateforme »). Sans règle, deux annotateurs choisiraient différemment, et le modèle apprendrait du bruit.",
+  e:"Une annotation multi-étiquettes : plus riche, mais incompatible avec un routage vers un seul service.",
+  q:"Le guide d'annotation (docs/02_guide_annotation.md) fixe ces règles avec des exemples."},
+ {d:"cadrage", t:"Urgence = temps et blocage, jamais le ton",
+  c:"Trois niveaux d'urgence (faible, moyenne, élevée) définis par l'échéance et le blocage ; le ton relève du sentiment.",
+  p:"Un étudiant poli dont l'examen est demain est plus urgent qu'un étudiant énervé sans échéance. Séparer urgence et sentiment évite de récompenser l'agressivité.",
+  e:"Une seule variable « priorité » mélangeant colère et échéance.",
+  q:"Le sentiment est mesuré pour le suivi, mais il ne change ni le service ni la priorité."},
+ {d:"cadrage", t:"Un corpus synthétique",
+  c:"500 messages générés par src/generate_dataset.py, puis vérifiés.",
+  p:"Aucun accès à de vrais messages d'étudiants : ce sont des données personnelles, sans autorisation de l'école. Le synthétique permet aussi de contrôler la répartition et le bruit.",
+  e:"Collecter de vrais messages : impossible légalement et dans le temps du projet. Un jeu public : aucun ne couvre les services de l'EMSI ni la darija.",
+  q:"C'est la principale limite, et elle est assumée. La feuille « Historique » de n8n permettra de constituer un vrai corpus."},
+ {d:"cadrage", t:"Un corpus déséquilibré (145 → 40)",
+  c:"145 administratif, 130 pédagogique, 110 technique, 75 financier, 40 autre.",
+  p:"Une vraie boîte de réception est déséquilibrée : beaucoup de demandes administratives, peu de messages hors périmètre. Un corpus équilibré donnerait des résultats trop optimistes.",
+  e:"100 messages par classe : plus simple à apprendre, mais irréaliste.",
+  q:"C'est ce déséquilibre qui impose le F1-macro comme métrique."},
+ {d:"cadrage", t:"Du bruit volontaire et 27 % de darija / arabizi",
+  c:"Abréviations, fautes, accents perdus, messages très courts, darija écrite en lettres latines (« salam, bghit attestation »).",
+  p:"C'est ainsi qu'écrivent réellement les étudiants. Un modèle entraîné sur du français propre échouerait en production.",
+  e:"Un corpus en français académique : scores plus hauts, mais modèle fragile.",
+  q:"Au moins 3 des 6 erreurs de CamemBERT portent sur des messages écrits en darija."},
+ {d:"cadrage", t:"Anonymisation par [NOM] et [MATRICULE]",
+  c:"Les noms et matricules sont remplacés par des jetons.",
+  p:"Le modèle ne doit pas apprendre des noms propres : cela n'apporte rien au routage et ce serait une fuite de données personnelles sur de vrais messages.",
+  e:"Garder des noms fictifs : risque que le modèle associe un nom à une catégorie.",
+  q:"En production, la même anonymisation se ferait avant la classification."},
+ {d:"cadrage", t:"Découpage 70 / 15 / 15 stratifié, graine 42",
+  c:"350 messages pour l'entraînement, 75 pour la validation, 75 pour le test, avec la même proportion de chaque classe.",
+  p:"La validation sert à régler les modèles ; le test sert une seule fois, à la fin. La stratification garantit que la classe « autre » existe dans chaque partie (6 messages en test). La graine rend tout reproductible.",
+  e:"80 / 20 sans validation : on réglerait les hyperparamètres sur le test, ce qui gonfle les scores.",
+  q:"Le jeu de test n'a jamais servi à un choix : c'est ce qui rend les chiffres honnêtes."},
+
+ // ---------- Baseline
+ {d:"baseline", t:"Commencer par une baseline simple",
+  c:"TF-IDF + modèle linéaire, avant tout modèle profond.",
+  p:"Sans point de référence, on ne peut pas dire si CamemBERT vaut ses 20 minutes d'entraînement et ses 440 Mo. La baseline a pris moins d'une seconde.",
+  e:"Passer directement à CamemBERT : on ne saurait pas mesurer ce qu'il apporte.",
+  q:"La baseline était déjà bonne (0,893 d'accuracy) : c'est ce qui montre que le gain de CamemBERT est sur la classe difficile."},
+ {d:"baseline", t:"TF-IDF en unigrammes et bigrammes, 5 000 traits",
+  c:"ngram_range = (1, 2), max_features = 5 000.",
+  p:"Les bigrammes capturent des expressions utiles (« mot de passe », « emploi du temps »). 5 000 traits suffisent pour 350 messages et limitent le surapprentissage.",
+  e:"Unigrammes seuls : on perd les expressions. Trigrammes : trop rares sur un petit corpus.",
+  q:"Valeurs classiques pour un corpus court, sans réglage fin."},
+ {d:"baseline", t:"Une liste de mots-outils maison",
+  c:"157 mots-outils français, enrichis de mots fréquents du corpus (salam, svp, 3afak…).",
+  p:"Les listes standard ne contiennent pas la darija ni les formules de politesse abrégées. Ces mots apparaissent dans toutes les classes et n'aident pas à distinguer les services.",
+  e:"La liste française de NLTK ou spaCy : elle ignore « salam » ou « 3afak ».",
+  q:"La liste est dans src/baseline_models.py."},
+ {d:"baseline", t:"LinearSVC avec C = 10",
+  c:"Comparaison de LinearSVC et LogisticRegression, C choisi parmi {0,1 ; 1 ; 10} par validation croisée à 5 plis.",
+  p:"LinearSVC obtient le meilleur F1-macro en validation croisée (0,881 contre 0,853) et en validation (0,828 contre 0,817). Les SVM linéaires sont réputés solides sur du texte TF-IDF.",
+  e:"Naive Bayes ou forêts aléatoires : moins adaptés aux vecteurs TF-IDF creux et de grande dimension.",
+  q:"Le choix entre les deux modèles est fait sur la validation, pas sur le test.",
+  proof:"CV F1 0,881 vs 0,853"},
+
+ // ---------- CamemBERT
+ {d:"camembert", t:"CamemBERT plutôt qu'un modèle multilingue",
+  c:"camembert-base, un modèle de type RoBERTa pré-entraîné sur du français.",
+  p:"La majorité des messages est en français, souvent familier. Un modèle spécialisé en français comprend mieux ces nuances qu'un modèle multilingue de même taille.",
+  e:"XLM-RoBERTa (multilingue) : un peu mieux sur la darija en théorie, mais 2,5 fois plus lourd (270 M paramètres), ce qui est pénalisant sur CPU. mBERT : moins performant en français.",
+  q:"Pour la darija en lettres latines, CamemBERT s'appuie sur les mots français mêlés au message. C'est là qu'il se trompe le plus, et ces cas tombent sous le seuil."},
+ {d:"camembert", t:"La version base plutôt que large",
+  c:"camembert-base, 110 M paramètres.",
+  p:"L'entraînement se fait sur CPU, sans GPU. La version large (335 M) prendrait plus d'une heure et serait 3 fois plus lente en inférence, pour un gain incertain avec 350 exemples.",
+  e:"camembert-large ou un modèle distillé (plus rapide mais moins précis).",
+  q:"41 ms par message sur CPU : compatible avec un usage en temps réel."},
+ {d:"camembert", t:"Fine-tuning plutôt qu'embeddings figés",
+  c:"Tous les poids du modèle sont ajustés, avec une tête de classification à 5 sorties.",
+  p:"Le fine-tuning adapte les représentations au vocabulaire de l'école (PFE, échéancier, rattrapage). Avec 350 exemples, c'est faisable en 20 minutes.",
+  e:"Extraire des embeddings figés puis entraîner une régression logistique : plus rapide, mais généralement moins précis.",
+  q:"C'est la méthode standard pour adapter un modèle pré-entraîné à une tâche de classification."},
+ {d:"camembert", t:"max_length = 128 et padding dynamique",
+  c:"Les messages sont tronqués à 128 tokens et complétés seulement jusqu'au plus long message du lot.",
+  p:"Mesuré sur le corpus : 25 tokens en moyenne, 40 au 95e centile, 53 au maximum. Avec 128, aucun message n'est coupé, et le padding dynamique évite de calculer sur des zéros inutiles.",
+  e:"512, la limite du modèle : 4 fois plus de calcul pour rien.",
+  q:"Aucun message du corpus n'est tronqué.",
+  proof:"max 53 tokens, 0 tronqué"},
+ {d:"camembert", t:"AdamW, lr 5e-5, batch 16, warmup 10 %, clipping",
+  c:"Hyperparamètres classiques du fine-tuning des modèles de type BERT.",
+  p:"La plage 2e-5 à 5e-5 est celle recommandée pour BERT et ses dérivés ; 5e-5 converge plus vite sur un petit jeu. Le warmup et le gradient clipping stabilisent les premières étapes. Un batch de 16 tient en mémoire sur CPU.",
+  e:"Une recherche d'hyperparamètres complète : chaque essai coûte environ 20 minutes sur CPU.",
+  q:"Ce sont des valeurs de référence, et la courbe de validation montre qu'elles convergent proprement."},
+ {d:"camembert", t:"Arrêt anticipé sur le F1-macro de validation",
+  c:"Jusqu'à 8 époques, patience de 2 ; les poids de la meilleure époque (la 4, F1 0,940) sont restaurés.",
+  p:"Sur un petit jeu, le modèle finit par apprendre par cœur. Surveiller le F1-macro de validation (et non la perte) arrête l'entraînement au bon moment, selon la métrique qui compte pour nous.",
+  e:"Un nombre fixe d'époques : risque de surapprentissage ou d'arrêt trop tôt.",
+  q:"Après l'époque 4, le F1 de validation baisse légèrement (0,930 puis 0,929) : l'arrêt est déclenché à l'époque 6.",
+  proof:"meilleure époque 4 · 0,940"},
+ {d:"camembert", t:"Le tokenizer rapide (tokenizer.json)",
+  c:"Chargement avec PreTrainedTokenizerFast au lieu du tokenizer sentencepiece.",
+  p:"Sous Windows, la DLL de sentencepiece était bloquée par la politique de sécurité. Le tokenizer rapide, en Rust, donne exactement les mêmes tokens sans cette dépendance.",
+  e:"Changer de machine ou désactiver la protection : non acceptable.",
+  q:"C'est une contrainte d'environnement résolue sans effet sur les résultats."},
+ {d:"camembert", t:"Entraîner sur CPU",
+  c:"Pas de GPU, ni local ni dans le cloud.",
+  p:"Avec 350 messages courts, l'entraînement tient en environ 20 minutes (1 181 s). Ce temps est acceptable, et le projet reste reproductible sur n'importe quel ordinateur.",
+  e:"Google Colab avec GPU : plus rapide, mais dépendance à un service externe et données envoyées en ligne.",
+  q:"Le coût d'inférence est quasi nul : environ 0,0001 $ pour 1 000 messages."},
+ {d:"camembert", t:"Un notebook 03 en lecture seule",
+  c:"Le notebook recharge le modèle comme l'API, recalcule les métriques et analyse la confiance, sans réentraîner ni écrire de fichier.",
+  p:"Réentraîner donnerait des poids légèrement différents de ceux en production. En lecture seule, le notebook analyse exactement le modèle servi, et ses chiffres (0,920 / 0,876) sont identiques aux rapports.",
+  e:"Un notebook qui réentraîne : 20 minutes d'exécution et un modèle différent de celui de l'API.",
+  q:"C'est lui qui fournit la preuve du seuil de 0,70."},
+
+ // ---------- LLM
+ {d:"llm", t:"Tester un LLM en zero-shot et en few-shot",
+  c:"Un LLM généraliste guidé par un prompt, sans entraînement : zero-shot (consignes seules) puis few-shot (15 exemples, 3 par classe).",
+  p:"C'est l'approche « IA générative » du cours : aucun entraînement, adaptable en changeant le prompt. Il fallait la comparer aux approches supervisées.",
+  e:"Fine-tuner un LLM : coûteux, hors de portée sur CPU.",
+  q:"Le few-shot coûte plus de tokens (1 357 contre 551), donc il est plus cher et plus lent : il doit apporter un gain pour se justifier."},
+ {d:"llm", t:"Exemples few-shot tirés du jeu d'entraînement",
+  c:"Les 15 exemples du prompt viennent uniquement de train.csv.",
+  p:"Mettre un message du test dans le prompt reviendrait à donner la réponse au modèle : les scores seraient faux.",
+  e:"Choisir les « meilleurs » exemples n'importe où dans le corpus.",
+  q:"Même règle que pour les autres modèles : le test reste invisible."},
+ {d:"llm", t:"Un contrat Pydantic strict",
+  c:"Schéma PredictionLLM avec des Literal, une confiance bornée entre 0 et 1, et extra = forbid.",
+  p:"Un LLM produit du texte libre : il peut inventer une catégorie, oublier un champ ou ajouter du texte autour du JSON. La validation stricte garantit que le reste de la chaîne reçoit toujours une réponse exploitable.",
+  e:"Parser le texte avec des expressions régulières : fragile, aucune garantie de type.",
+  q:"Validation en 4 étages : extraction du JSON, normalisation, Pydantic, puis relance avec un rappel du format."},
+ {d:"llm", t:"Température 0",
+  c:"Le modèle est appelé avec temperature = 0.0.",
+  p:"Pour une tâche de classification, on veut la réponse la plus probable et la même à chaque appel, pas de la créativité.",
+  e:"Température par défaut : réponses variables d'un appel à l'autre, donc évaluation non reproductible.",
+  q:"Cela rend l'évaluation reproductible."},
+ {d:"llm", t:"Un simulateur faute de clé d'API",
+  c:"Un simulateur à règles lexicales qui produit volontairement des JSON imparfaits.",
+  p:"Sans clé d'API, il fallait quand même tester toute la chaîne (parsing, Pydantic, relance). Le simulateur la teste dans des conditions difficiles.",
+  e:"Ne rien évaluer, ou inventer des chiffres : inacceptable.",
+  q:"Ses scores (F1 0,751) ne mesurent pas un vrai LLM ; c'est écrit sur la diapositive. Un vrai modèle se branche avec --backend api."},
+
+ // ---------- Évaluation
+ {d:"eval", t:"Le F1-macro comme métrique principale",
+  c:"Moyenne non pondérée des F1 des 5 classes.",
+  p:"La classe « autre » ne fait que 8 % du corpus. Un modèle qui l'ignore complètement peut avoir une bonne accuracy. Le F1-macro donne le même poids à chaque classe : il pénalise cet oubli.",
+  e:"L'accuracy seule : la baseline aurait 0,893 en paraissant excellente, malgré un F1 de 0,286 sur « autre ».",
+  q:"L'accuracy est quand même donnée, en complément.",
+  proof:"autre : 8 % du corpus"},
+ {d:"eval", t:"Mêmes 75 messages pour les trois approches",
+  c:"Baseline, CamemBERT et LLM évalués sur le même test.csv, avec les mêmes métriques (src/comparer_approches.py).",
+  p:"C'est la seule façon de comparer équitablement. Toutes les prédictions sont dans reports/predictions_test.csv, ce qui permet de les comparer message par message.",
+  e:"Comparer des chiffres issus de jeux de test différents.",
+  q:"Les trois approches s'accordent sur une partie des messages ; l'analyse d'erreurs porte sur ceux où elles divergent."},
+ {d:"eval", t:"Comparer aussi latence et coût",
+  c:"Le tableau final inclut le temps d'inférence, le temps d'entraînement et le coût pour 1 000 messages.",
+  p:"En production, la qualité ne suffit pas : un modèle 10 fois plus lent ou payant à chaque message change le projet.",
+  e:"Ne comparer que les scores.",
+  q:"Le coût du LLM est estimé au tarif de référence de gpt-4o-mini."},
+ {d:"eval", t:"CamemBERT seul en production",
+  c:"L'API sert uniquement CamemBERT ; la baseline et le LLM restent des points de comparaison.",
+  p:"Meilleur F1-macro (0,876), latence acceptable (41 ms), coût quasi nul et exécution locale : aucune donnée d'étudiant ne sort de l'école.",
+  e:"Laisser l'utilisateur choisir le modèle : plus de code, plus de tests, et aucun intérêt à servir un modèle moins bon.",
+  q:"C'est pour cela que l'e-mail indique toujours « camembert-base fine-tuné » : c'est le seul modèle servi.",
+  proof:"F1 0,876 · 41 ms"},
+ {d:"eval", t:"Analyser les erreurs une par une",
+  c:"Chaque message mal classé est lu et rangé dans une famille d'erreurs (reports/analyse_erreurs.txt).",
+  p:"Un score ne dit pas pourquoi le modèle se trompe. L'analyse montre que les erreurs sont des cas réellement ambigus, ce qui justifie la file humaine plutôt qu'un modèle plus gros.",
+  e:"S'arrêter aux métriques globales.",
+  q:"Exemple : « bsr passer en td1 svp » prédit administratif au lieu de pédagogique."},
+
+ // ---------- API
+ {d:"api", t:"FastAPI pour servir le modèle",
+  c:"Une API REST avec /health, /classify et une documentation Swagger automatique sur /docs.",
+  p:"FastAPI valide les entrées et sorties avec Pydantic (le même outil que pour le LLM), génère la documentation toute seule et reste simple. Une API découple le modèle du reste : n8n n'a pas besoin de Python.",
+  e:"Flask : pas de validation de schéma intégrée. Exécuter le modèle dans n8n : impossible proprement.",
+  q:"Swagger sur /docs permet de tester l'API en direct devant le jury."},
+ {d:"api", t:"Charger le modèle une seule fois (lifespan)",
+  c:"Le modèle est chargé au démarrage de l'API, puis réutilisé pour chaque requête, avec un verrou autour de l'inférence.",
+  p:"Charger 440 Mo à chaque requête prendrait plusieurs secondes. Le verrou évite que deux requêtes simultanées utilisent le modèle en même temps.",
+  e:"Charger le modèle à la demande : très lent.",
+  q:"C'est le schéma standard pour servir un modèle."},
+ {d:"api", t:"Un contrat de réponse fixe et typé",
+  c:"Entrée : texte de 1 à 5 000 caractères. Sortie : catégorie, urgence, sentiment, confiance, modèle utilisé, avec des valeurs fermées (Literal).",
+  p:"n8n vérifie ce contrat avant de décider. Un texte vide est refusé (422) avant d'atteindre le modèle, et un texte énorme ne peut pas bloquer le service.",
+  e:"Accepter n'importe quoi et renvoyer du texte libre.",
+  q:"Le contrat est le même quel que soit le modèle : on peut changer de modèle sans toucher n8n."},
+ {d:"api", t:"Un mode dégradé si le modèle manque",
+  c:"Sans les poids de CamemBERT, l'API démarre avec un classifieur lexical de secours et annonce statut : « degrade ».",
+  p:"Le dossier models/ n'est pas versionné (440 Mo). Le mode dégradé permet de faire tourner la chaîne partout, et /health dit honnêtement quel modèle répond.",
+  e:"Planter au démarrage : la démo devient impossible sur une machine sans le modèle.",
+  q:"Le champ modele_utilise de chaque réponse indique toujours qui a répondu."},
+ {d:"api", t:"Urgence et sentiment par heuristiques",
+  c:"Des règles lexicales, y compris en darija (daba, lyoum, 3afak…), estiment l'urgence et le sentiment.",
+  p:"La catégorie est l'enjeu principal, puisqu'elle décide du service. L'urgence ne sert qu'à trier P1/P2/P3 : des règles explicables suffisent pour une première version.",
+  e:"Entraîner deux modèles de plus : possible, car les étiquettes existent, mais hors du temps disponible.",
+  q:"C'est une limite assumée, et la première amélioration prévue."},
+ {d:"api", t:"Le port 8001",
+  c:"L'API écoute sur le port 8001.",
+  p:"Le port 8000 était déjà occupé sur la machine par le conteneur d'un autre projet. Plutôt que d'arrêter un autre service, on déplace le nôtre et on met à jour l'URL dans n8n.",
+  e:"Arrêter le conteneur de l'autre projet à chaque démo.",
+  q:"Le port est un détail de déploiement : il se change en une ligne."},
+
+ // ---------- n8n
+ {d:"n8n", t:"n8n pour orchestrer",
+  c:"Un workflow n8n de 17 nœuds : webhook, appel API, contrôles, Switch, e-mails, Google Sheets, réponse.",
+  p:"La logique métier (seuil, services, motifs) se lit sous forme de schéma, et un service non développeur peut la comprendre et la modifier. Les connecteurs e-mail et Sheets, les reprises et les identifiants sont intégrés.",
+  e:"Tout coder en Python : plus de code à maintenir, et logique invisible pour les services.",
+  q:"Le workflow est exporté dans n8n/workflow.json : il s'importe en un clic."},
+ {d:"n8n", t:"n8n dans Docker",
+  c:"n8n tourne dans un conteneur Docker Desktop sur le port 5678 ; il joint l'API via host.docker.internal:8001.",
+  p:"Installation en une commande, isolée du reste de la machine, et identique sur tous les ordinateurs. host.docker.internal permet au conteneur d'appeler l'API qui tourne sur l'hôte.",
+  e:"Installer n8n avec npm : dépendances Node.js à gérer, environnement moins reproductible.",
+  q:"localhost dans le conteneur désigne le conteneur lui-même, d'où host.docker.internal."},
+ {d:"n8n", t:"Vérifier le contrat avant de décider",
+  c:"Un nœud If contrôle que la réponse de l'API contient une catégorie connue et une confiance valide.",
+  p:"Une réponse incomplète ou incohérente ne doit jamais être routée. Elle part en file humaine avec le motif reponse_invalide.",
+  e:"Faire confiance à l'API sans vérifier.",
+  q:"C'est une défense en profondeur : l'API valide déjà, et n8n revérifie."},
+ {d:"n8n", t:"Un seuil de confiance à 0,70",
+  c:"Au-dessus de 0,70, routage automatique ; en dessous, validation humaine.",
+  p:"Mesuré dans le notebook 03 : les 51 messages de test au-dessus de 0,70 sont tous corrects ; les 24 en dessous contiennent les 6 erreurs. Environ deux tiers des demandes sont automatisés sans erreur.",
+  e:"0,50 : plus d'automatisation, mais des erreurs routées sans contrôle. 0,90 : presque tout part en file humaine (la confiance maximale observée est de 0,78).",
+  q:"Le seuil est vérifié sur le test, pas calibré sur du réel ; la feuille « Historique » permettra de l'ajuster.",
+  proof:"51/51 corrects au-dessus"},
+ {d:"n8n", t:"L'urgence fixe la priorité, pas le service",
+  c:"L'urgence donne P1, P2 ou P3 dans l'e-mail ; seule la catégorie choisit le destinataire.",
+  p:"L'urgence vient d'une heuristique moins fiable que le modèle. Elle peut au pire mal trier une boîte de réception, mais jamais envoyer un message au mauvais service.",
+  e:"Envoyer les messages urgents directement à un responsable.",
+  q:"On sépare ce qui est fiable (catégorie) de ce qui est approximatif (urgence)."},
+ {d:"n8n", t:"Une file humaine unique avec un motif",
+  c:"Trois cas aboutissent dans la même feuille « Validation humaine » : api_indisponible, reponse_invalide, confiance_insuffisante.",
+  p:"Un seul endroit à surveiller pour le personnel, et le motif dit quoi faire : relancer l'API ou trancher la catégorie.",
+  e:"Trois files séparées, ou des erreurs qui s'arrêtent sans trace.",
+  q:"Aucune perte silencieuse : chaque demande est routée ou en file."},
+ {d:"n8n", t:"Timeout de 15 s et une reprise",
+  c:"L'appel à l'API attend au plus 15 secondes, avec une nouvelle tentative, puis bascule sur la sortie d'erreur.",
+  p:"Une API lente ou arrêtée ne doit pas bloquer le workflow. La reprise absorbe un incident passager, et la sortie d'erreur envoie la demande en file humaine.",
+  e:"Attendre indéfiniment, ou échouer sans trace.",
+  q:"Démontrable en direct : arrêter l'API, envoyer un message, observer le motif api_indisponible."},
+ {d:"n8n", t:"Google Sheets pour la traçabilité",
+  c:"Deux onglets : « Historique » pour les demandes routées, « Validation humaine » pour les autres.",
+  p:"Le personnel sait déjà utiliser un tableur. Il n'y a pas de base de données à installer, et ces lignes serviront à réentraîner le modèle et calibrer le seuil.",
+  e:"Une base PostgreSQL : plus robuste, mais une interface à développer pour le personnel.",
+  q:"Limite : l'identifiant OAuth en mode test expire après 7 jours. Il faut le reconnecter avant la démo."},
+ {d:"n8n", t:"Des e-mails SMTP vers les services",
+  c:"Un e-mail par service, avec la catégorie, la priorité, la confiance et la référence.",
+  p:"L'e-mail est le canal que tous les services utilisent déjà : aucun outil nouveau à adopter.",
+  e:"Un outil de ticketing (GLPI, Jira) : plus structuré, mais à installer et à configurer.",
+  q:"Le branchement d'un outil de ticketing est dans les perspectives."},
+ {d:"n8n", t:"Une réponse HTTP 200 explicite",
+  c:"Le webhook répond toujours 200, avec statut = route ou en_attente_validation.",
+  p:"Dans les deux cas, la demande est bien acceptée ; seule sa destination change. Le champ statut permet à l'interface d'afficher la bonne carte.",
+  e:"Renvoyer une erreur HTTP pour la validation humaine : ce n'est pas une erreur, c'est une décision.",
+  q:"Le webhook est en mode responseNode : la réponse part à la fin de la branche, avec la vraie décision."},
+
+ // ---------- Interface
+ {d:"ui", t:"Gradio pour l'interface",
+  c:"Une interface web en Python (app.py) sur le port 7860.",
+  p:"Quelques dizaines de lignes suffisent pour une interface propre, dans le même langage que le reste du projet. Idéal pour une démonstration.",
+  e:"Une application React : beaucoup plus de travail pour une démo. Streamlit : possible aussi, Gradio est plus direct pour un formulaire.",
+  q:"Gradio est un outil de démonstration, pas le formulaire final d'une école."},
+ {d:"ui", t:"L'interface appelle n8n, pas l'API",
+  c:"Gradio envoie le message au webhook n8n et affiche la décision renvoyée.",
+  p:"Ainsi, la démo montre la vraie chaîne complète : modèle, seuil, notification, traçabilité. Appeler l'API directement ne montrerait que la prédiction.",
+  e:"Appeler /classify directement : plus simple, mais on ne montre pas la décision.",
+  q:"Ce que voit le jury est exactement ce que le système a décidé."},
+ {d:"ui", t:"Trois cartes de couleur",
+  c:"Vert : routé. Orange : validation humaine, avec le motif. Rouge : problème technique, avec la marche à suivre.",
+  p:"L'utilisateur comprend le résultat d'un coup d'œil, et le rouge distingue une panne technique d'une décision du système.",
+  e:"Afficher le JSON brut.",
+  q:"La jauge affiche la confiance et le seuil côte à côte : on voit pourquoi la décision a été prise."},
+
+ // ---------- Méthode
+ {d:"methode", t:"Python pour tout le projet",
+  c:"Python 3.12, avec pandas, scikit-learn, PyTorch, Transformers, FastAPI et Gradio.",
+  p:"C'est le langage de référence du NLP : tous les outils nécessaires existent et s'assemblent sans couche de traduction.",
+  e:"Mélanger plusieurs langages : plus de complexité sans bénéfice.",
+  q:"Les dépendances sont listées dans requirements.txt."},
+ {d:"methode", t:"Des scripts pour produire, des notebooks pour expliquer",
+  c:"src/ contient les scripts qui génèrent les résultats ; notebooks/ les explique et les visualise.",
+  p:"Les scripts sont reproductibles en ligne de commande, et les notebooks sont lisibles par le jury. Ensemble, ils donnent les deux : rigueur et pédagogie.",
+  e:"Tout dans des notebooks : difficile à relancer proprement et à versionner.",
+  q:"Cinq commandes suffisent à reproduire tous les résultats."},
+ {d:"methode", t:"La graine 42 partout",
+  c:"Même graine pour la génération, le découpage, l'entraînement et les exemples few-shot.",
+  p:"Relancer le projet donne les mêmes données et les mêmes résultats, ce qui permet de vérifier chaque chiffre.",
+  e:"Pas de graine : les résultats changent à chaque exécution.",
+  q:"Il peut rester de petites variations sur CamemBERT selon le matériel."},
+ {d:"methode", t:"Ne pas versionner data/ et models/",
+  c:"Ces dossiers sont exclus de Git (.gitignore).",
+  p:"Les poids pèsent 440 Mo, ce qui est trop pour GitHub. Les données et le modèle se régénèrent avec les scripts.",
+  e:"Tout pousser sur GitHub : dépôt lourd, limites de taille dépassées.",
+  q:"Les métriques et rapports (reports/) sont versionnés : ils sont légers et servent de preuve."},
+ {d:"methode", t:"Git, branches et pull requests",
+  c:"Chaque évolution passe par une branche et une pull request avant d'arriver dans master.",
+  p:"master reste toujours fonctionnel, et chaque changement est relu et documenté.",
+  e:"Tout commiter directement sur master.",
+  q:"L'historique montre les étapes : démo de bout en bout, port 8001 et présentations, notebook 03."},
+ {d:"methode", t:"Une documentation à chaque étape",
+  c:"Cadrage, guide d'annotation, prompts, workflow n8n, plus les deux présentations HTML.",
+  p:"Chaque décision est écrite au moment où elle est prise : le projet est compréhensible et reprenable par quelqu'un d'autre.",
+  e:"Documenter à la fin, de mémoire.",
+  q:"Le dossier docs/ suit l'ordre des étapes."}
+];
+
+document.getElementById("nbChoix").textContent = CHOIX.length;
+const cards = document.getElementById("cards"), filt = document.getElementById("filters");
+let domaine = "tous";
+const fb = (key,label)=>{ const b=document.createElement("button"); b.className="b"+(key==="tous"?" on":""); b.textContent=label; b.dataset.k=key;
+  b.onclick=()=>{domaine=key; filt.querySelectorAll(".b").forEach(x=>x.classList.toggle("on",x===b)); filtrer();}; filt.appendChild(b); };
+fb("tous","Tous");
+Object.entries(DOM).forEach(([k,v])=>fb(k,v.n+" ("+CHOIX.filter(c=>c.d===k).length+")"));
+
+CHOIX.forEach(c=>{
+  const el=document.createElement("div"); const dm=DOM[c.d];
+  el.className="ch rv"; el.dataset.d=c.d;
+  el.innerHTML=`<span class="dom" style="background:${dm.c}22;color:${dm.c}">${dm.n}</span>
+    <h3>${c.t}</h3>
+    <div class="row"><span class="k">Choix</span><span class="v">${c.c}</span></div>
+    <div class="row"><span class="k">Pourquoi</span><span class="v">${c.p}${c.proof?`<br><span class="proof">📏 ${c.proof}</span>`:""}</span></div>
+    <div class="row"><span class="k">Écarté</span><span class="v muted">${c.e}</span></div>
+    <div class="row q"><span class="k">Si on demande</span><span class="v">${c.q}</span></div>`;
+  el.dataset.txt=(c.t+" "+c.c+" "+c.p+" "+c.e+" "+c.q).toLowerCase();
+  cards.appendChild(el);
+});
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+function filtrer(){
+  const q=norm(document.getElementById("q").value.trim()); let n=0;
+  cards.querySelectorAll(".ch").forEach(el=>{
+    const ok=(domaine==="tous"||el.dataset.d===domaine)&&(!q||norm(el.dataset.txt).includes(q));
+    el.classList.toggle("hidden",!ok); if(ok){n++; el.classList.add("in");}
+  });
+  document.getElementById("count").textContent=n+" choix affiché"+(n>1?"s":"");
+}
+document.getElementById("q").addEventListener("input",filtrer);
+filtrer();
+
+/* ===================== Animations ===================== */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}}),{threshold:.08});
+document.querySelectorAll(".rv").forEach(el=>io.observe(el));
+const prog=document.getElementById("prog"), liens=[...document.querySelectorAll("nav a")];
+addEventListener("scroll",()=>{
+  const h=document.documentElement; prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";
+  let cur=""; document.querySelectorAll("section[id]").forEach(s=>{if(s.getBoundingClientRect().top<120)cur=s.id;});
+  liens.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+cur));
+});
+/* compteur animé */
+(function(){const el=document.getElementById("nbChoix"),fin=CHOIX.length;let v=0;const t=setInterval(()=>{v++;el.textContent=v;if(v>=fin)clearInterval(t);},28);})();
+</script>
+</body>
+</html>
